@@ -1,0 +1,2116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TerrassaOS — Prototipo</title>
+<style>
+:root{
+  color-scheme: dark;
+  --ink:#ffffff; --ink2:rgba(240,255,245,.78); --muted:rgba(230,255,238,.5);
+  --glass:linear-gradient(135deg, rgba(255,255,255,.14), rgba(255,255,255,.045));
+  --glass2:linear-gradient(135deg, rgba(255,255,255,.10), rgba(255,255,255,.03));
+  --gborder:rgba(255,255,255,.25); --gborder-soft:rgba(255,255,255,.14);
+  --grid:rgba(255,255,255,.12);
+  --green:#3ddc7a; --green-deep:#0f7a3d; --lime:#c6e829; --yellow:#e8ef3a;
+  --good:#3ddc7a; --warning:#fab219; --critical:#ff6b5e;
+  --shadow:0 8px 32px rgba(0,20,8,.45);
+  --gloss:inset 0 1px 0 rgba(255,255,255,.4), inset 0 -1px 0 rgba(255,255,255,.06);
+}
+*{ box-sizing:border-box; margin:0; padding:0; }
+body{
+  color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; font-size:14px; min-height:100vh;
+  background:#124424;
+  background-image:
+    radial-gradient(900px 600px at 85% -10%, rgba(198,232,41,.36), transparent 60%),
+    radial-gradient(1100px 800px at -10% 30%, rgba(61,220,122,.38), transparent 55%),
+    radial-gradient(800px 700px at 60% 110%, rgba(32,170,90,.65), transparent 60%),
+    radial-gradient(500px 400px at 30% 80%, rgba(198,232,41,.18), transparent 65%),
+    radial-gradient(800px 650px at 100% 45%, rgba(52,190,104,.45), transparent 65%),
+    linear-gradient(150deg, #147038 0%, #14532b 45%, #1a9450 100%);
+  background-attachment: fixed;
+}
+body::before{ /* soft moving glow */
+  content:''; position:fixed; inset:-20%; pointer-events:none; z-index:-1;
+  background: radial-gradient(600px 420px at 50% 40%, rgba(120,255,170,.14), transparent 60%);
+  animation: drift 16s ease-in-out infinite alternate;
+}
+@keyframes drift{ from{ transform:translate(-6%,-4%);} to{ transform:translate(6%,5%);} }
+
+header{
+  display:flex; align-items:center; gap:16px; padding:9px 22px; position:sticky; top:0; z-index:5;
+  background:linear-gradient(135deg, rgba(255,255,255,.12), rgba(255,255,255,.04));
+  backdrop-filter: blur(22px) saturate(1.3); -webkit-backdrop-filter: blur(22px) saturate(1.3);
+  border-bottom:1px solid var(--gborder-soft); box-shadow:var(--shadow);
+}
+.logo{ display:flex; align-items:center; gap:12px; }
+.logo svg{ filter: drop-shadow(0 4px 10px rgba(0,30,10,.5)); }
+.brand{
+  font-size:19px; font-weight:600; letter-spacing:4px; line-height:1.15;
+  font-family:'Century Gothic','Futura','Questrial','Montserrat','Trebuchet MS',system-ui,sans-serif;
+}
+.brand b{ color:var(--yellow); font-weight:700; text-shadow:0 0 12px rgba(232,239,58,.4); }
+#tagline{ color:var(--muted); font-size:11.5px; letter-spacing:.4px; }
+.hspace{ flex:1; }
+#clock{
+  font-family:'SF Mono','Roboto Mono','JetBrains Mono',Menlo,Consolas,monospace;
+  font-size:15px; font-weight:600; letter-spacing:0.5px; color:var(--ink);
+  font-variant-numeric:tabular-nums; text-shadow:0 0 12px rgba(198,232,41,.35);
+}
+
+select,input{
+  background:rgba(6,40,20,.45); color:var(--ink); border:1px solid var(--gborder-soft);
+  border-radius:12px; padding:8px 11px; font:inherit; width:100%;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.25);
+}
+select option{ background:#0a3d1f; color:#fff; }
+select:focus,input:focus{ outline:2px solid rgba(61,220,122,.6); }
+header select{ width:auto; }
+
+/* header top stats */
+.topstats{ display:flex; gap:8px; }
+.tstat{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; line-height:1.25; padding:5px 13px; border-radius:12px;
+  border:1px solid var(--gborder-soft);
+  background:linear-gradient(135deg, rgba(255,255,255,.13), rgba(255,255,255,.04));
+  backdrop-filter: blur(12px) saturate(1.3); -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18);
+}
+.tlab{ font-size:8.5px; font-weight:800; letter-spacing:1px; color:var(--muted); white-space:nowrap; }
+.tval{ font-size:14px; font-weight:800; color:var(--yellow); font-variant-numeric:tabular-nums;
+  text-shadow:0 0 10px rgba(232,239,58,.35); white-space:nowrap; }
+.tstat.wide{ min-width:172px; gap:2px; }
+.trow{ display:flex; align-items:baseline; gap:5px; }
+.tsub{ font-size:10px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.tok{ font-size:9.5px; font-weight:800; color:#8affbc; letter-spacing:.6px; }
+.tbar{ display:block; width:100%; height:4.5px; border-radius:3px; background:rgba(0,25,12,.4); overflow:hidden; margin-top:2px; }
+.tbar i{ display:block; height:100%; border-radius:0 3px 3px 0;
+  background:linear-gradient(90deg,#1fae5c,#3ddc7a 60%,#c6e829); box-shadow:0 0 6px rgba(61,220,122,.5); }
+.tbar i.done{ background:linear-gradient(90deg,#3ddc7a,#8affbc); }
+
+/* ===== plant selector (custom glass dropdown) ===== */
+.psel{ position:relative; }
+.psel-btn{
+  display:flex; align-items:center; gap:9px; cursor:pointer; font:inherit; color:var(--ink);
+  padding:7px 14px 7px 10px; border-radius:14px; border:1px solid var(--gborder);
+  background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.05));
+  backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: var(--gloss), 0 2px 10px rgba(0,20,8,.3); transition:all .15s;
+}
+.psel-btn:hover{ border-color:rgba(198,232,41,.6); box-shadow: var(--gloss), 0 0 16px rgba(198,232,41,.3); }
+.psel-fac{
+  width:30px; height:30px; border-radius:9px; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg, #1fae5c, #0b6e33); border:1px solid rgba(255,255,255,.35);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4);
+}
+.psel-lbl{ font-size:11px; letter-spacing:1.2px; color:var(--muted); line-height:1; }
+.psel-num{ font-size:19px; font-weight:800; color:var(--yellow); line-height:1.05; text-shadow:0 0 12px rgba(232,239,58,.45); font-variant-numeric:tabular-nums; }
+.psel-chev{ transition:transform .2s; color:var(--ink2); margin-left:2px; }
+.psel.open .psel-chev{ transform:rotate(180deg); }
+.psel-menu{
+  position:absolute; top:calc(100% + 10px); right:0; min-width:210px; z-index:40; padding:7px;
+  border-radius:18px; border:1px solid var(--gborder);
+  background:linear-gradient(135deg, rgba(20,70,40,.85), rgba(8,40,22,.9));
+  backdrop-filter: blur(26px) saturate(1.4); -webkit-backdrop-filter: blur(26px) saturate(1.4);
+  box-shadow: 0 18px 50px rgba(0,20,8,.6), var(--gloss);
+  opacity:0; transform:translateY(-8px) scale(.97); pointer-events:none; transition:all .18s cubic-bezier(.2,.9,.3,1.2);
+}
+.psel.open .psel-menu{ opacity:1; transform:translateY(0) scale(1); pointer-events:auto; }
+.psel-item{
+  display:flex; align-items:center; gap:11px; width:100%; padding:9px 11px; border-radius:12px;
+  background:none; border:none; font:inherit; color:var(--ink); cursor:pointer; transition:background .12s; text-align:left;
+}
+.psel-item:hover{ background:rgba(255,255,255,.10); }
+.psel-item.sel{ background:linear-gradient(135deg, rgba(232,239,58,.16), rgba(198,232,41,.08)); }
+.psel-bnum{
+  width:32px; height:32px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+  font-weight:800; font-size:13px; font-variant-numeric:tabular-nums;
+  background:rgba(255,255,255,.10); border:1px solid var(--gborder-soft); color:var(--ink2);
+}
+.psel-item.sel .psel-bnum{
+  background:linear-gradient(135deg,#eaf65a,#b9dd1f); color:#06310f; border-color:rgba(255,255,255,.55);
+  box-shadow:0 0 12px rgba(198,232,41,.45), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.psel-iname{ font-weight:600; font-size:13.5px; }
+.psel-istat{ font-size:11px; color:var(--muted); }
+.psel-check{ margin-left:auto; color:var(--yellow); font-weight:800; font-size:15px; text-shadow:0 0 10px rgba(232,239,58,.5); }
+
+/* ===== Geo-Lock (header module) ===== */
+.geo{ position:relative; }
+.geo-btn{
+  display:flex; align-items:center; gap:9px; cursor:pointer; font:inherit; color:var(--ink);
+  padding:7px 14px 7px 11px; border-radius:14px; border:1px solid var(--gborder);
+  background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.05));
+  backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: var(--gloss), 0 2px 10px rgba(0,20,8,.3); transition:all .15s;
+}
+.geo-btn:hover{ border-color:rgba(61,220,122,.6); box-shadow: var(--gloss), 0 0 16px rgba(61,220,122,.3); }
+.geo-btn.bad{ border-color:rgba(255,107,94,.55); box-shadow: var(--gloss), 0 0 18px rgba(255,107,94,.35); }
+.gdot{ width:8px; height:8px; border-radius:50%; background:#3ddc7a; box-shadow:0 0 10px rgba(61,220,122,.9); }
+.gdot.bad{ background:#ff6b5e; box-shadow:0 0 10px rgba(255,107,94,.9); animation:dpulse 1.4s ease-in-out infinite; }
+.gico{ color:var(--ink2); display:flex; }
+.geo-btn.bad .gico{ color:#ffb3ab; }
+.gtxt{ display:flex; flex-direction:column; line-height:1.25; text-align:left; }
+.glab{ font-size:10px; font-weight:800; letter-spacing:1.4px; }
+.gsub{ font-size:9.5px; color:var(--muted); letter-spacing:.3px; }
+.geo-btn.bad .gsub{ color:#ffb3ab; font-weight:700; }
+.geo-menu{
+  position:absolute; top:calc(100% + 10px); right:0; width:330px; z-index:40; padding:9px;
+  border-radius:18px; border:1px solid var(--gborder);
+  background:linear-gradient(135deg, rgba(20,70,40,.88), rgba(8,40,22,.92));
+  backdrop-filter: blur(26px) saturate(1.4); -webkit-backdrop-filter: blur(26px) saturate(1.4);
+  box-shadow: 0 18px 50px rgba(0,20,8,.6), var(--gloss);
+  opacity:0; transform:translateY(-8px) scale(.97); pointer-events:none; transition:all .18s cubic-bezier(.2,.9,.3,1.2);
+  display:flex; flex-direction:column; gap:8px; max-height:70vh; overflow-y:auto;
+}
+.geo.open .geo-menu{ opacity:1; transform:translateY(0) scale(1); pointer-events:auto; }
+.glockrow{ display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:13px;
+  background:rgba(232,239,58,.08); border:1px solid rgba(232,239,58,.35); }
+.glocklab{ font-size:11px; font-weight:800; letter-spacing:1.4px; color:var(--yellow); }
+.glockst{ margin-left:auto; font-size:10px; font-weight:800; letter-spacing:1px; }
+.glockst.on{ color:#8affbc; } .glockst.off{ color:var(--muted); }
+.gswitch{ width:42px; height:23px; border-radius:12px; border:1px solid var(--gborder); cursor:pointer;
+  background:rgba(255,255,255,.12); position:relative; transition:background .18s; padding:0; }
+.gswitch i{ position:absolute; top:2px; left:2.5px; width:17px; height:17px; border-radius:50%;
+  background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.4); transition:left .18s; }
+.gswitch.on{ background:linear-gradient(135deg,#1fae5c,#3ddc7a); border-color:rgba(61,220,122,.6); box-shadow:0 0 12px rgba(61,220,122,.4); }
+.gswitch.on i{ left:21px; }
+.gsub.gsoff{ color:#ffd677; font-weight:700; }
+.gtrip{ padding:10px 11px; border-radius:13px; background:rgba(255,255,255,.06); border:1px solid var(--gborder-soft); }
+.gtrip.anom{ background:rgba(255,107,94,.10); border-color:rgba(255,107,94,.4); }
+.gtop{ display:flex; align-items:center; gap:8px; margin-bottom:7px; }
+.gtop b{ font-size:13px; }
+.gjob{ flex:1; font-size:11px; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.gbarrow{ display:grid; grid-template-columns:26px 1fr 26px 40px; gap:7px; align-items:center; margin-top:14px; }
+.gplant{ font-size:10px; font-weight:800; color:var(--muted); }
+.gdest{ font-size:12px; }
+.gbarrow .bar{ height:8px; }
+.gwait{ margin-top:8px; font-size:11px; color:#ffd677; }
+.gacts{ display:flex; gap:6px; margin-top:8px; }
+.gacts .btn.sm{ flex:1; padding:5px 6px; font-size:11px; }
+
+main{ padding:9px 24px 9px; max-width:1380px; margin:0 auto; }
+h2{ font-size:16px; color:var(--ink2); margin-bottom:16px; font-weight:600; letter-spacing:.3px; }
+h3{ font-size:14px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+h4{ font-size:12px; color:var(--ink2); margin:10px 0 6px; }
+label{ display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
+
+.btn{
+  background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.05));
+  color:var(--ink); border:1px solid var(--gborder); border-radius:12px; padding:8px 15px; font:inherit; cursor:pointer;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--gloss), 0 2px 8px rgba(0,20,8,.3); transition: all .15s;
+}
+.btn:hover{ border-color:var(--green); box-shadow: var(--gloss), 0 0 14px rgba(61,220,122,.35); }
+.btn.primary{
+  background:linear-gradient(135deg, #eaf65a, #c6e829); color:#06310f; font-weight:800; border-color:rgba(255,255,255,.55);
+  text-shadow:0 1px 0 rgba(255,255,255,.35);
+}
+.btn.primary:hover{ box-shadow: var(--gloss), 0 0 20px rgba(198,232,41,.55); }
+.btn.danger{ border-color:rgba(255,107,94,.6); color:#ffb3ab; }
+.btn.warn{ border-color:rgba(250,178,25,.6); color:#ffd677; }
+.btn.sm{ padding:4px 11px; font-size:12px; border-radius:10px; }
+.btnrow{ display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+.row2{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+
+/* ===== glass cards ===== */
+.card, .mcard, .matcard, .stat, #modalBody{
+  background:var(--glass);
+  backdrop-filter: blur(24px) saturate(1.35); -webkit-backdrop-filter: blur(24px) saturate(1.35);
+  border:1px solid var(--gborder); border-radius:22px;
+  box-shadow: var(--shadow), var(--gloss);
+  position:relative; overflow:hidden;
+}
+.card::before, .mcard::before, #modalBody::before{
+  content:''; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+  background:linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,.03) 45%, rgba(255,255,255,0) 70%);
+}
+.card{ padding:18px; }
+
+/* ===== landing (home) ===== */
+.homewrap{ text-align:center; padding-top:0; }
+.hometitle{ font-size:26px; font-weight:600; letter-spacing:6px;
+  font-family:'Century Gothic','Futura','Questrial','Montserrat','Trebuchet MS',system-ui,sans-serif; }
+.hometitle b{ color:var(--yellow); font-weight:700; text-shadow:0 0 16px rgba(232,239,58,.45); }
+.homesub{ color:var(--muted); margin-top:6px; letter-spacing:.5px; }
+.homegrid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:12px; max-width:1080px; margin:0 auto; }
+.htile{
+  padding:30px 20px 26px; border-radius:28px; cursor:pointer; font:inherit; color:var(--ink);
+  display:flex; flex-direction:column; align-items:center; gap:10px;
+  background:var(--glass); border:1px solid var(--gborder);
+  backdrop-filter: blur(24px) saturate(1.35); -webkit-backdrop-filter: blur(24px) saturate(1.35);
+  box-shadow:var(--shadow), var(--gloss); position:relative; overflow:hidden;
+  transition:transform .18s, box-shadow .18s, border-color .18s;
+}
+.htile::before{ content:''; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+  background:linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,.03) 45%, rgba(255,255,255,0) 70%); }
+.htile:hover{ transform:translateY(-5px) scale(1.02); border-color:var(--lime);
+  box-shadow:0 18px 50px rgba(0,30,10,.6), 0 0 26px rgba(198,232,41,.4), var(--gloss); }
+.hfac{ width:58px; height:58px; border-radius:17px; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg,#1fae5c,#0b6e33); border:1px solid rgba(255,255,255,.4);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.45), 0 6px 18px rgba(0,25,10,.4); }
+.hnum{ font-size:34px; font-weight:800; color:var(--yellow); line-height:1; text-shadow:0 0 16px rgba(232,239,58,.45); font-variant-numeric:tabular-nums; }
+.hlabel{ font-weight:700; letter-spacing:1.5px; font-size:13px; }
+.hsub{ font-size:11.5px; color:var(--muted); }
+.htile.admin .hfac{ background:linear-gradient(135deg, rgba(255,255,255,.25), rgba(255,255,255,.08)); font-size:28px; }
+.htile.admin{ border-color:rgba(232,239,58,.4); }
+/* plant widgets */
+.homegrid{ grid-template-columns:repeat(auto-fit,minmax(285px,1fr)); align-items:stretch; }
+.htile.pw{ padding:13px 16px 11px; gap:6px; align-items:stretch; text-align:left; min-height:345px; justify-content:space-between; }
+.pwhead{ display:flex; align-items:center; gap:9px; flex-wrap:wrap; row-gap:7px; }
+.hfac.sm{ width:44px; height:44px; border-radius:13px; flex:none; }
+.pwico{ width:38px; height:38px; display:flex; align-items:center; justify-content:center; flex:none;
+  filter: drop-shadow(0 3px 8px rgba(0,25,10,.5)); }
+.pwico svg{ width:33px; height:33px; }
+.pwname{ flex:1 1 auto; line-height:1.3; min-width:max-content; } .pwname .hlabel{ white-space:nowrap; }
+.pwhead .chip{ flex:none; white-space:nowrap; }
+/* dispatch status pill */
+.dstat{ flex:none; display:flex; align-items:center; gap:6px; padding:4px 9px 4px 8px; border-radius:11px;
+  background:rgba(0,25,12,.38); border:1px solid var(--gborder-soft);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+.ddot{ width:8px; height:8px; border-radius:50%; }
+.dtxt{ display:flex; flex-direction:column; line-height:1.25; }
+.dlab{ font-size:8.5px; font-weight:800; letter-spacing:.9px; white-space:nowrap; }
+.dmin{ font-size:8.5px; color:var(--muted); letter-spacing:.4px; font-variant-numeric:tabular-nums; }
+.dstat.ontime{ border-color:rgba(61,220,122,.4); }
+.dstat.ontime .ddot{ background:#3ddc7a; box-shadow:0 0 10px rgba(61,220,122,.9); }
+.dstat.ontime .dlab{ color:#8affbc; }
+.dstat.late{ border-color:rgba(255,107,94,.45); }
+.dstat.late .ddot{ background:#ff6b5e; box-shadow:0 0 10px rgba(255,107,94,.9); animation:dpulse 1.6s ease-in-out infinite; }
+.dstat.late .dlab{ color:#ffb3ab; }
+.dstat.ahead{ border-color:rgba(198,232,41,.5); }
+.dstat.ahead .ddot{ background:#c6e829; box-shadow:0 0 10px rgba(198,232,41,.9); }
+.dstat.ahead .dlab{ color:#e5f77d; }
+/* quality grade badge */
+.qgrade{ flex:none; display:flex; align-items:center; justify-content:center; gap:8px; padding:4px 13px;
+  border-radius:12px; border:1px solid var(--gborder-soft); background:rgba(0,25,12,.38);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+.qgrade b{ font-size:19px; font-weight:800; letter-spacing:.5px; line-height:1; }
+.qgrade small{ font-size:9.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
+/* overtime pill in widget header */
+.dstat.otpill{ padding:6px 10px; gap:6px; cursor:pointer; }
+.dstat.otpill.warn{ border-color:rgba(250,178,25,.5); }
+.dstat.otpill.warn .dlab{ color:#ffd677; }
+.dstat.otpill.warn:hover{ box-shadow:0 0 14px rgba(250,178,25,.35), inset 0 1px 0 rgba(255,255,255,.12); }
+.dstat.otpill.off{ opacity:.55; cursor:default; }
+.dstat.otpill.off .dlab{ color:var(--muted); }
+.oticon{ font-size:13px; line-height:1; }
+.otdetails{ display:flex; gap:6px; flex-wrap:wrap; padding:8px 11px; border-radius:12px;
+  background:rgba(250,178,25,.10); border:1px solid rgba(250,178,25,.4); }
+@keyframes dpulse{ 0%,100%{ opacity:1; transform:scale(1);} 50%{ opacity:.4; transform:scale(.8);} }
+.pwmain{ display:flex; gap:12px; align-items:stretch; }
+.pwbars{ display:flex; flex-direction:column; gap:8px; flex:1.6; min-width:0; justify-content:center; }
+.wbar{ display:grid; grid-template-columns:58px 1fr; align-items:center; gap:8px; cursor:pointer;
+  border-radius:8px; padding:2px 4px; margin:-2px -4px; transition:background .12s; }
+.wbar:hover{ background:rgba(255,255,255,.09); }
+.wbar:hover .fill{ box-shadow:0 0 14px rgba(198,232,41,.55), inset 0 1px 0 rgba(255,255,255,.5); }
+.wlbl{ font-size:11px; color:var(--ink2); letter-spacing:.3px; }
+.wbar .bar{ height:9px; }
+.wbar.fin{ grid-template-columns:64px 1fr 54px; cursor:default; }
+.famt{ font-size:11px; font-weight:700; color:var(--yellow); text-align:right; font-variant-numeric:tabular-nums; }
+.wbar.ydrow{ grid-template-columns:64px 1fr 76px; margin-top:2px; }
+.wbar.q{ grid-template-columns:62px 1fr 76px; cursor:default; }
+.qcbars{ display:flex; flex-direction:column; gap:7px; }
+.wbar.qf{ grid-template-columns:128px 1fr 80px; cursor:default; }
+.wbar.qf .wlbl{ white-space:nowrap; font-size:11.5px; }
+.wbar.qf .famt{ white-space:nowrap; font-size:11px; }
+.qcstats{ display:flex; gap:8px; }
+.qcstats .pwstat{ flex:1; justify-content:flex-start; }
+.wbar.q .famt{ white-space:nowrap; font-size:10.5px; }
+.wbar.q .wlbl{ font-size:10.5px; line-height:1.2; }
+.wbar.ydrow .bar{ height:11px; }
+.pwside{ flex:1; display:flex; flex-direction:column; gap:8px; justify-content:center; align-items:stretch; }
+.pwstat svg{ vertical-align:-3px; }
+.bllab svg, .gdest svg, .oticon svg{ vertical-align:-3px; }
+.pwstat{ font-size:11.5px; color:var(--ink2); background:rgba(255,255,255,.07); border:1px solid var(--gborder-soft);
+  border-radius:10px; padding:7px 10px; display:flex; align-items:center; justify-content:center; gap:6px; text-align:center; }
+.pwstat b{ color:var(--yellow); margin-left:7px; font-variant-numeric:tabular-nums; }
+.pwrow2{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.otstat.hasot{ border-color:rgba(250,178,25,.45); cursor:pointer; transition:background .12s; }
+.otstat.hasot:hover{ background:rgba(250,178,25,.14); }
+.otstat.hasot b{ color:#ffd677; }
+.pwstat b.abad{ color:#ffb3ab; text-shadow:0 0 8px rgba(255,107,94,.4); }
+/* admin finance widget */
+.fingrid{ display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
+.fingrid.two{ grid-template-columns:1fr 1fr; }
+.fincell{ background:rgba(0,25,12,.35); border:1px solid var(--gborder-soft); border-radius:12px;
+  padding:5px 9px 4px; display:flex; flex-direction:column; gap:2px; min-width:0; align-items:center; justify-content:center; text-align:center;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10); }
+.fincell.click{ cursor:pointer; transition:background .12s, border-color .12s; }
+.fincell.click:hover{ background:rgba(255,255,255,.10); border-color:var(--gborder); }
+.fl{ font-size:8.8px; font-weight:800; letter-spacing:.9px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fv{ font-size:15.5px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; letter-spacing:.2px; }
+.fbar{ display:block; width:100%; height:3.5px; border-radius:2px; background:rgba(255,255,255,.10); overflow:hidden; margin-top:2px; }
+.fbar i{ display:block; height:100%; border-radius:2px; }
+.fbar.mark{ overflow:visible; position:relative; }
+.fbar.mark i{ position:relative; z-index:1; }
+.ftick{ position:absolute; left:60%; top:-2.5px; bottom:-2.5px; width:2px; border-radius:1px;
+  background:rgba(255,255,255,.75); box-shadow:0 0 5px rgba(255,255,255,.5); z-index:2; }
+.fbar .ok{ background:linear-gradient(90deg,#1fae5c,#3ddc7a); box-shadow:0 0 6px rgba(61,220,122,.6); }
+.fbar .wa{ background:linear-gradient(90deg,#c98500,#fab219); box-shadow:0 0 6px rgba(250,178,25,.5); }
+.fbar .cr{ background:linear-gradient(90deg,#c23a30,#ff6b5e); box-shadow:0 0 6px rgba(255,107,94,.5); }
+.banklist{ display:flex; flex-direction:column; gap:7px; }
+.bankgroup{ display:flex; flex-direction:column; gap:5px; padding:5px; border-radius:14px;
+  border:1px solid rgba(232,239,58,.22); background:rgba(232,239,58,.045); }
+.secdiv{ display:flex; align-items:center; gap:10px; margin:1px 0; }
+.secdiv::before, .secdiv::after{ content:''; flex:1; height:1px; background:var(--grid); }
+.secdiv span{ font-size:9px; font-weight:800; letter-spacing:1.2px; color:var(--muted); }
+.bankrow{ display:flex; align-items:center; justify-content:center; gap:9px; padding:4px 12px; border-radius:11px;
+  background:rgba(255,255,255,.06); border:1px solid var(--gborder-soft);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10); }
+.bico{ font-size:14px; }
+.bname{ font-size:12.5px; font-weight:600; }
+.bacct{ font-size:10.5px; color:var(--muted); font-weight:400; letter-spacing:.5px; }
+.bbal{ margin-left:9px; font-size:14px; font-weight:800; color:var(--yellow); font-variant-numeric:tabular-nums;
+  text-shadow:0 0 10px rgba(232,239,58,.3); }
+.pwfoot{ display:flex; gap:8px; border-top:1px solid var(--grid); padding-top:8px; }
+/* overtime row */
+.otrow{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:7px 12px; border-radius:12px; cursor:pointer; transition:background .12s;
+  background:rgba(250,178,25,.10); border:1px solid rgba(250,178,25,.4); }
+.otrow.ok{ background:rgba(255,255,255,.05); border-color:var(--gborder-soft); cursor:default; }
+.otrow:not(.ok):hover{ background:rgba(250,178,25,.16); }
+.otchev{ margin-left:auto; color:#ffd677; font-size:12px; transition:transform .18s; }
+.otrow.open .otchev{ transform:rotate(180deg); }
+.otrow.open .otchips{ margin-left:0; width:100%; }
+.otlab{ font-size:10.5px; font-weight:800; letter-spacing:1.1px; color:#ffd677; }
+.otrow.ok .otlab{ color:var(--muted); }
+.otlab b{ color:var(--yellow); }
+.otchips{ display:flex; gap:6px; flex-wrap:wrap; margin-left:auto; }
+.otchip{ font-size:11px; padding:3px 9px; border-radius:9px; background:rgba(0,25,12,.35);
+  border:1px solid rgba(250,178,25,.35); color:var(--ink2); }
+.otchip b{ color:#ffd677; }
+/* combined bottom bar: geo-lock + blacklist */
+.combar{
+  position:relative; z-index:25;
+  grid-column:1 / -1; display:flex; align-items:center; gap:14px; padding:7px 16px; border-radius:16px;
+  background:var(--glass2); border:1px solid var(--gborder);
+  backdrop-filter: blur(20px) saturate(1.3); -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  box-shadow: var(--shadow), var(--gloss);
+}
+.comdiv{ width:1px; align-self:stretch; background:var(--grid); flex:none; }
+.geoseg{ position:relative; flex:1.2; min-width:0; }
+.geoseg .geo-btn{ width:100%; background:none; border:none; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; padding:2px 0; }
+.geoseg .geo-btn:hover{ box-shadow:none; }
+.geoseg .geo-menu{ top:auto; bottom:calc(100% + 16px); left:0; right:auto; width:360px; }
+.blseg{ flex:1; min-width:0; display:flex; align-items:center; gap:10px; flex-wrap:wrap; cursor:pointer; }
+/* geo bar (home bottom, grid width) */
+.geobar{ grid-column:1 / -1; position:relative; }
+.geobar .geo-btn{ width:100%; border-radius:16px; padding:11px 16px; }
+.geobar .geo-menu{ top:auto; bottom:calc(100% + 10px); right:0; left:auto; width:360px; }
+.geochips{ display:flex; gap:8px; flex-wrap:wrap; margin-left:auto; }
+.gchip{ font-size:11.5px; padding:5px 10px; border-radius:10px; background:rgba(0,25,12,.35);
+  border:1px solid rgba(61,220,122,.35); color:var(--ink2); font-variant-numeric:tabular-nums;
+  display:inline-flex; align-items:center; gap:7px; }
+.gchip b{ font-weight:700; color:var(--ink); }
+.gcbar{ display:inline-block; width:46px; height:6.5px; border-radius:4px; background:rgba(255,255,255,.12); overflow:hidden; }
+.gcbar i{ display:block; height:100%; border-radius:0 3px 3px 0; background:linear-gradient(90deg,#1fae5c,#3ddc7a 60%,#c6e829); box-shadow:0 0 6px rgba(61,220,122,.5); }
+.gcbar i.bad{ background:linear-gradient(90deg,#c23a30,#ff6b5e); box-shadow:0 0 6px rgba(255,107,94,.5); }
+.gcpct{ font-size:11px; color:var(--ink2); font-variant-numeric:tabular-nums; }
+.gcpct.big{ font-weight:700; color:var(--yellow); }
+.gtripbar{ position:relative; overflow:visible; }
+.gtick{ position:absolute; top:-2px; bottom:-2px; width:1.5px; background:rgba(255,255,255,.4); border-radius:1px; }
+.gsite{ position:absolute; left:50%; top:-16px; transform:translateX(-50%); opacity:.85; }
+.gchip.bad{ border-color:rgba(255,107,94,.45); color:#ffb3ab; font-weight:700; }
+/* blacklist strip (home bottom) */
+.blbar{
+  grid-column:1 / -1; display:flex; align-items:center; gap:14px; flex-wrap:wrap; cursor:pointer;
+  padding:12px 16px; border-radius:16px; margin-top:2px;
+  background:linear-gradient(135deg, rgba(255,107,94,.14), rgba(255,255,255,.05));
+  border:1px solid rgba(255,107,94,.45);
+  backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  box-shadow: var(--shadow), var(--gloss); transition:all .15s;
+}
+.blbar:hover{ box-shadow: var(--shadow), 0 0 20px rgba(255,107,94,.35), var(--gloss); }
+.blhead{ display:flex; align-items:center; gap:9px; }
+.bldot{ width:8px; height:8px; border-radius:50%; background:#ff6b5e; box-shadow:0 0 10px rgba(255,107,94,.9); animation:dpulse 1.6s ease-in-out infinite; }
+.bllab{ font-size:11px; font-weight:800; letter-spacing:1.3px; color:#ffb3ab; }
+.blsum{ font-size:12px; color:var(--ink2); }
+.blsum b{ color:#ffb3ab; }
+.blchips{ display:flex; gap:8px; flex-wrap:wrap; margin-left:auto; }
+.blchip{ font-size:11.5px; padding:5px 11px; border-radius:10px; background:rgba(0,25,12,.35);
+  border:1px solid rgba(255,107,94,.35); color:var(--ink2); }
+.blchip b{ color:#ffb3ab; }
+.pwfoot .pwstat{ flex:1; }
+
+/* ===== dashboard home ===== */
+.dashsec{ margin-bottom:22px; }
+.dashtitle{ font-size:12px; font-weight:700; letter-spacing:1px; color:var(--muted); margin-bottom:10px; }
+.notifstrip{ display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:12px; }
+.ncard{
+  display:flex; gap:11px; align-items:flex-start; padding:13px 15px; border-radius:18px;
+  background:var(--glass2); border:1px solid var(--gborder-soft);
+  backdrop-filter: blur(20px) saturate(1.3); -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  box-shadow:var(--shadow), var(--gloss);
+}
+.ncard.warn{ border-color:rgba(250,178,25,.45); }
+.ncard.crit{ border-color:rgba(255,107,94,.5); }
+.ncard.good{ border-color:rgba(61,220,122,.4); }
+.nico{ font-size:20px; line-height:1.2; }
+.ntitle{ font-weight:700; font-size:13px; }
+.ndetail{ color:var(--ink2); font-size:12px; margin-top:2px; }
+.ntime{ margin-left:auto; color:var(--muted); font-size:11px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.kpigrid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:14px; }
+.kpi{ padding:16px 18px; text-align:center; border-radius:20px; background:var(--glass); border:1px solid var(--gborder);
+  backdrop-filter: blur(24px) saturate(1.35); -webkit-backdrop-filter: blur(24px) saturate(1.35);
+  box-shadow:var(--shadow), var(--gloss); position:relative; overflow:hidden; }
+.kpi::before{ content:''; position:absolute; inset:0; border-radius:inherit;
+  background:linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,0) 60%); pointer-events:none; }
+.kpiv{ font-size:26px; font-weight:800; color:var(--yellow); text-shadow:0 0 14px rgba(232,239,58,.35); font-variant-numeric:tabular-nums; }
+.kpiv small{ font-size:13px; color:var(--ink2); font-weight:600; }
+.kpil{ color:var(--muted); font-size:11.5px; margin-top:3px; letter-spacing:.3px; }
+.kpiico{ position:absolute; right:12px; top:10px; font-size:18px; opacity:.8; }
+/* iPhone-style app grid */
+.appgrid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:18px 10px; justify-items:center; }
+.app{ display:flex; flex-direction:column; align-items:center; gap:8px; cursor:pointer; background:none; border:none; font:inherit; color:var(--ink); width:96px; }
+.appicon{
+  width:68px; height:68px; border-radius:20px; display:flex; align-items:center; justify-content:center; font-size:32px;
+  background:linear-gradient(135deg, rgba(255,255,255,.22), rgba(255,255,255,.06));
+  border:1px solid var(--gborder);
+  backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:var(--shadow), inset 0 1.5px 0 rgba(255,255,255,.5), inset 0 -6px 14px rgba(0,25,10,.25);
+  position:relative; transition:transform .15s, box-shadow .15s;
+}
+.app:hover .appicon{ transform:translateY(-4px) scale(1.05); box-shadow:0 14px 34px rgba(0,30,10,.55), 0 0 20px rgba(198,232,41,.4), inset 0 1.5px 0 rgba(255,255,255,.55); }
+.app.off{ opacity:.55; }
+.app.on .appicon{ border-color:rgba(232,239,58,.65); box-shadow:var(--shadow), 0 0 18px rgba(198,232,41,.35), inset 0 1.5px 0 rgba(255,255,255,.55), inset 0 -6px 14px rgba(0,25,10,.25); }
+.applabel{ font-size:11.5px; font-weight:600; color:var(--ink2); text-align:center; line-height:1.25; text-shadow:0 1px 3px rgba(0,20,8,.6); }
+.appbadge{ position:absolute; top:-6px; right:-6px; min-width:20px; height:20px; border-radius:10px; padding:0 5px;
+  background:linear-gradient(135deg,#ff8a7e,#ff5040); color:#fff; font-size:11px; font-weight:800;
+  display:flex; align-items:center; justify-content:center; border:1.5px solid rgba(255,255,255,.6); box-shadow:0 2px 8px rgba(255,80,64,.5); }
+.appdot{ position:absolute; bottom:-4px; left:50%; transform:translateX(-50%); width:6px; height:6px; border-radius:3px; background:var(--yellow); box-shadow:0 0 8px rgba(232,239,58,.8); }
+/* legacy module cards (still used inside module views) */
+#menuGrid{ display:block; }
+.mcard{ padding:22px; display:flex; flex-direction:column; gap:8px; cursor:pointer; transition:transform .18s, box-shadow .18s, border-color .18s; }
+.mcard.on:hover{ transform:translateY(-4px); border-color:var(--lime); box-shadow: 0 14px 44px rgba(0,30,10,.55), 0 0 24px rgba(198,232,41,.35), var(--gloss); }
+.mcard.off{ opacity:.55; }
+.mico{ font-size:30px; }
+.mname{ font-weight:700; font-size:15px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.mdesc{ color:var(--ink2); font-size:13px; }
+.mgo{ margin-top:6px; color:var(--yellow); font-weight:700; font-size:13px; }
+
+/* chips */
+.chip{ font-size:11px; font-weight:700; border-radius:20px; padding:2px 10px; letter-spacing:.3px; border:1px solid transparent; backdrop-filter: blur(6px); }
+.chip.good{ background:rgba(61,220,122,.18); color:#8affbc; border-color:rgba(61,220,122,.4); }
+.chip.warn{ background:rgba(250,178,25,.16); color:#ffd677; border-color:rgba(250,178,25,.4); }
+.chip.crit{ background:rgba(255,107,94,.16); color:#ffb3ab; border-color:rgba(255,107,94,.4); }
+.chip.run{ background:rgba(198,232,41,.16); color:#e5f77d; border-color:rgba(198,232,41,.45); }
+.chip.mut{ background:rgba(255,255,255,.10); color:var(--muted); border-color:var(--gborder-soft); }
+
+/* batching layout */
+.modbar{ display:flex; align-items:center; gap:14px; margin-bottom:14px; }
+.modbar h2{ margin:0; }
+#tabsNav{
+  display:flex; gap:4px; margin-bottom:20px; flex-wrap:wrap; padding:6px;
+  background:var(--glass2); border:1px solid var(--gborder-soft); border-radius:16px;
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow:var(--gloss);
+  width:fit-content; max-width:100%;
+}
+.tab{ background:none; border:none; border-radius:11px; color:var(--ink2); padding:8px 15px; font:inherit; cursor:pointer; transition:all .15s; }
+.tab:hover{ color:var(--ink); background:rgba(255,255,255,.08); }
+.tab.sel{
+  color:#06310f; font-weight:800; background:linear-gradient(135deg,#eaf65a,#b9dd1f);
+  box-shadow:0 2px 10px rgba(198,232,41,.4), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.panel-grid{ display:grid; grid-template-columns:300px 1fr 350px; gap:16px; align-items:start; }
+.panel-grid.two{ grid-template-columns:1fr 1fr; }
+@media (max-width:1100px){ .panel-grid{ grid-template-columns:1fr; } .panel-grid.two{ grid-template-columns:1fr; } }
+
+.statusbig{ margin-top:14px; text-align:center; font-weight:800; letter-spacing:1.5px; padding:13px; border-radius:14px; font-size:15px; border:1px solid var(--gborder-soft); backdrop-filter: blur(8px); }
+.statusbig.mut{ background:rgba(255,255,255,.07); color:var(--muted); }
+.statusbig.run{ background:rgba(198,232,41,.14); color:#e5f77d; border-color:rgba(198,232,41,.4); box-shadow:0 0 18px rgba(198,232,41,.2); }
+.statusbig.warn{ background:rgba(250,178,25,.14); color:#ffd677; border-color:rgba(250,178,25,.4); }
+.statusbig.good{ background:rgba(61,220,122,.16); color:#8affbc; border-color:rgba(61,220,122,.45); box-shadow:0 0 18px rgba(61,220,122,.25); }
+.statusbig.crit{ background:rgba(255,107,94,.15); color:#ffb3ab; border-color:rgba(255,107,94,.45); box-shadow:0 0 18px rgba(255,107,94,.25); }
+.note{ margin-top:10px; font-size:12px; color:var(--ink2); background:rgba(255,255,255,.07); border:1px solid var(--gborder-soft); border-radius:12px; padding:9px 11px; }
+.mutetext{ color:var(--muted); font-size:12px; }
+
+/* ingredient rows & bars */
+.ingrow{ display:grid; grid-template-columns:120px 1fr 150px; align-items:center; gap:10px; margin-bottom:8px; }
+.ilabel{ font-size:12px; color:var(--ink2); }
+.inum{ font-size:12px; text-align:right; font-variant-numeric:tabular-nums; color:var(--ink2); }
+.bar{ height:11px; background:rgba(0,25,10,.4); border-radius:6px; overflow:hidden; border:1px solid rgba(255,255,255,.09); box-shadow:inset 0 1px 3px rgba(0,0,0,.35); }
+.bar.big{ height:20px; border-radius:10px; }
+.fill{
+  height:100%; border-radius:0 5px 5px 0; transition:width .12s linear;
+  background:linear-gradient(90deg, #1fae5c, #3ddc7a 60%, #c6e829);
+  box-shadow:0 0 10px rgba(61,220,122,.5), inset 0 1px 0 rgba(255,255,255,.45);
+}
+.fill.good{ background:linear-gradient(90deg,#1fae5c,#3ddc7a); }
+.fill.warning{ background:linear-gradient(90deg,#c98500,#fab219); box-shadow:0 0 10px rgba(250,178,25,.45), inset 0 1px 0 rgba(255,255,255,.4); }
+.fill.critical{ background:linear-gradient(90deg,#c23a30,#ff6b5e); box-shadow:0 0 10px rgba(255,107,94,.45), inset 0 1px 0 rgba(255,255,255,.4); }
+.scaleval{ font-variant-numeric:tabular-nums; font-size:18px; font-weight:800; color:var(--yellow); text-shadow:0 0 12px rgba(232,239,58,.45); }
+.split{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:8px; }
+.dischargeWrap{ margin-top:14px; }
+
+/* tables */
+.tbl{ width:100%; border-collapse:collapse; font-size:13px; }
+.tbl th{ text-align:left; color:var(--muted); font-weight:700; font-size:11px; text-transform:uppercase; letter-spacing:.5px; padding:6px 8px; border-bottom:1px solid var(--grid); }
+.tbl td{ padding:8px; border-bottom:1px solid var(--grid); vertical-align:middle; }
+.tbl tr:last-child td{ border-bottom:none; }
+.tbl .num{ text-align:right; font-variant-numeric:tabular-nums; }
+.tbl.wide td:first-child{ min-width:170px; }
+.tbl.compact th, .tbl.compact td{ padding:5px 5px; font-size:12px; white-space:nowrap; }
+.tbl.compact .minp{ width:56px; }
+.minp{ width:74px; padding:4px 6px; text-align:right; }
+.minp.wide{ width:120px; text-align:left; }
+tr.editing td{ background:rgba(255,255,255,.07); }
+.vbad{ color:#ffb98a; font-weight:700; } .vok{ color:var(--ink2); }
+
+/* alarms */
+.alarm{ display:flex; gap:8px; align-items:baseline; padding:8px 10px; border-radius:12px; margin-bottom:6px; font-size:12px; border:1px solid var(--gborder-soft); backdrop-filter: blur(6px); }
+.alarm.critical{ background:rgba(255,107,94,.13); border-color:rgba(255,107,94,.35); }
+.alarm.warning{ background:rgba(250,178,25,.11); border-color:rgba(250,178,25,.3); }
+.alarm.good{ background:rgba(61,220,122,.11); border-color:rgba(61,220,122,.3); }
+.atime{ margin-left:auto; color:var(--muted); font-variant-numeric:tabular-nums; }
+
+/* materials */
+.matgrid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:14px; }
+.matcard{ padding:15px; display:flex; flex-direction:column; gap:8px; border-radius:18px; }
+.mathead{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.matnums{ font-variant-numeric:tabular-nums; font-size:13px; color:var(--ink2); }
+
+/* stats & chart */
+.statrow{ display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:14px; margin-bottom:16px; }
+.stat{ padding:18px; border-radius:20px; }
+.statv{ font-size:30px; font-weight:800; color:var(--yellow); text-shadow:0 0 16px rgba(232,239,58,.35); }
+.statl{ color:var(--muted); font-size:12px; margin-top:2px; }
+.chartrow{ display:grid; grid-template-columns:90px 1fr 52px; gap:10px; align-items:center; margin-bottom:10px; }
+.clabel{ font-size:12px; color:var(--ink2); }
+.ctrack{ height:15px; background:rgba(0,25,10,.4); border-radius:6px; border:1px solid rgba(255,255,255,.09); box-shadow:inset 0 1px 3px rgba(0,0,0,.3); }
+.cbar{ height:100%; border-radius:0 5px 5px 0; min-width:2px; background:linear-gradient(90deg,#1fae5c,#3ddc7a 60%,#c6e829); box-shadow:0 0 8px rgba(61,220,122,.45), inset 0 1px 0 rgba(255,255,255,.4); }
+.cval{ font-size:12px; text-align:right; font-variant-numeric:tabular-nums; color:var(--ink); }
+
+/* modal & ticket */
+#modal{ position:fixed; inset:0; background:rgba(2,18,8,.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display:none; align-items:flex-start; justify-content:center; padding:40px 16px; z-index:20; overflow:auto; }
+#modal.show{ display:flex; }
+#modalBody{ padding:24px; max-width:640px; width:100%; }
+.tkhead{ display:flex; justify-content:space-between; border-bottom:2px solid var(--yellow); padding-bottom:10px; margin-bottom:12px; }
+.tkgrid{ display:grid; grid-template-columns:1fr 1fr; gap:8px 18px; margin-bottom:14px; }
+.tkgrid span{ display:block; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; }
+
+/* toast */
+#toast{
+  position:fixed; bottom:26px; left:50%; transform:translateX(-50%) translateY(20px);
+  background:linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,.06));
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  border:1px solid rgba(198,232,41,.6); color:var(--ink); padding:11px 20px; border-radius:14px;
+  opacity:0; transition:.25s; pointer-events:none; z-index:30; box-shadow:0 8px 30px rgba(0,20,8,.5), 0 0 18px rgba(198,232,41,.25);
+}
+#toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+@media print{
+  body *{ visibility:hidden; }
+  #modal, #modal *{ visibility:visible; }
+  #modal{ position:absolute; inset:0; background:#fff; color:#000; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <svg width="42" height="43" viewBox="75 60 470 480" aria-label="Terrassa Concrete">
+      <g fill="none" stroke="#f5d600" stroke-width="28" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M 108 244 C 132 196 168 122 235 106 C 310 96 410 96 460 102 C 498 108 512 130 501 152 C 492 172 470 181 446 182 L 285 190 C 215 196 145 216 108 244 Z"/>
+        <path d="M 305 208 C 298 300 278 410 258 462 C 250 486 259 500 277 498 C 293 496 305 484 310 464 C 330 402 356 320 369 262"/>
+      </g>
+    </svg>
+    <div>
+      <div class="brand">TERRASSΛ<b>OS</b></div>
+      <div id="tagline"></div>
+    </div>
+  </div>
+  <div class="hspace"></div>
+  <div class="topstats" id="topStats"></div>
+  <div class="psel" id="plantSel"></div>
+</header>
+
+<main id="homeView"></main>
+
+<main id="adminView" hidden></main>
+
+<main id="menuView" hidden>
+  <div class="modbar">
+    <button class="btn" id="homeBtn" onclick="goHome()">←</button>
+    <h2 id="menuTitle" style="margin:0"></h2>
+  </div>
+  <div id="menuGrid"></div>
+</main>
+
+<main id="batchView" hidden>
+  <div class="modbar">
+    <button class="btn" id="backBtn" onclick="backToMenu()">← Menú</button>
+    <h2 id="modTitle"></h2>
+  </div>
+  <div id="tabsNav"></div>
+  <div id="tabBody"></div>
+</main>
+
+<div id="modal" onclick="if(event.target===this)closeModal()"><div id="modalBody"></div></div>
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   TerrasaOS Prototype — Batching module (MPAQ-class feature set)
+   Single-file app logic. In-memory state only (no storage APIs).
+   ============================================================ */
+'use strict';
+
+/* ---------- i18n ---------- */
+const I18N = {
+  es: {
+    tagline: 'Building Confidence',
+    menu_title: 'Centro de Control',
+    dash_notifs: 'Notificaciones', dash_kpis: 'Indicadores de hoy', dash_depts: 'Departamentos',
+    n_none: 'Todo en orden — sin notificaciones', n_orders: 'órdenes abiertas hoy', n_orders_one: 'orden abierta hoy', open_orders_one: 'orden abierta',
+    n_lowstock: 'Material bajo', k_m3: 'yd³ producidos hoy', k_loads: 'cargas hoy',
+    k_orders: 'órdenes abiertas', k_trucks: 'camiones asignados', k_crit: 'materiales bajos', k_var: 'variación prom.',
+    d_dispatch: 'Despacho', d_batch: 'Batch', d_inv: 'Inventario', d_bill: 'Facturación',
+    d_qc: 'Calidad', d_fleet: 'Flota', d_clients: 'Clientes', d_reports: 'Reportes', d_settings: 'Ajustes',
+    home_sub: 'Tu página en un tap',
+    admin: 'Admin', admin_title: 'Administración', all_plants: 'Todas las plantas',
+    open_orders_s: 'órdenes abiertas', per_plant: 'Resumen por planta',
+    adm_users: 'Usuarios', adm_mixes: 'Mezclas globales', adm_clients: 'Clientes',
+    adm_reports: 'Reportes corporativos', adm_settings: 'Ajustes', home: 'Inicio',
+    company_today: 'Total empresa — hoy',
+    w_sand: 'Arena', w_stone: 'Piedra', w_cement: 'Cemento', w_admix: 'Aditivo',
+    w_orders: 'Órdenes', w_insvc: 'en servicio', w_outsvc: 'fuera', w_trucks: 'Camiones',
+    disp_ontime: 'A tiempo', disp_late: 'Atrasado', disp_ahead: 'Adelantado', dispatch_lbl: 'Despacho',
+    f_ar: 'Por cobrar', f_ap: 'Por pagar', f_tax: 'Taxes acum.', f_banks: 'Bancos', f_net: 'Neto', f_ar_s: 'Cobrar', f_ap_s: 'Pagar', f_tax_s: 'Taxes', f_costyd: 'Costo', f_pricesug: 'Precio', f_avail_s: 'Disponible', f_checks_s: 'Outstanding', ts_yd: 'Yd³ Mes', ts_price: 'Precio Prom', ts_cost: 'Costo %', ts_bep: 'Break-Even', ts_bep_ok: 'Logrado', w_absent: 'Ausencias', w_disp: 'Despacho', w_cash: 'Cash', w_credit: 'Crédito', ot_lab: 'Overtime', ot_notif: 'en overtime',
+    qc_ok: 'En control', qc_warn: 'Revisar', qc_str: 'Resistencia 28d', qc_var: 'Variación Standard',
+    qc_wc: 'w/c', qc_cyl: 'Cilindros', qc_outtol: 'Fuera tol.', qc_samples: 'Muestras',
+    qc_eff: 'Eficiencia cemento', qc_pump: 'Mezcla 3000 Bomba', qc_wd: 'Demanda de agua',
+    qc_adj: 'Ajuste cemento', qc_adj2: 'Ajuste aditivo', qc_noadj: 'Sin ajuste necesario', qc_sug: 'sugerido', qc_claims: 'Reclamaciones', qc_mixpend: 'Mix Designs',
+    geo_name: 'Truck-Track', geo_trucks: 'camiones en ruta', geo_ok: 'Todo en ruta', geo_alert: 'Anomalía', geo_on: 'ON', geo_off: 'OFF', geo_off_note: 'Geo-Lock apagado',
+    g_onroute: 'En ruta', g_stopped: 'Detenido', g_offroute: 'Fuera de ruta', g_shutdown: 'Apagado', g_tojob: 'Ida', g_pour: 'Vaciando', g_return: 'Regreso',
+    geo_wait: 'esperando instrucciones', geo_contact: '📞 Contactar', geo_auth: '✓ Autorizar',
+    geo_lockact: '🔒 Inmovilizar', geo_fence: 'geocerca activa', geo_min: 'min',
+    a_geo: 'Truck-Track: anomalía detectada', a_geo_res: 'Truck-Track: instrucción enviada', a_glock: 'Geo-Lock',
+    bl_title: 'Lista Negra — Crédito Retenido', bl_short: 'Lista Negra', bl_overdue: 'vencido',
+    bl_days: 'días fuera de término', bl_blocked: '🔒 Cliente en lista negra — crédito retenido',
+    bl_release: 'Liberar', bl_terms: 'Términos', bl_none: 'Sin clientes retenidos',
+    bl_customers: 'clientes', bl_held: 'Retenido', bl_debt: 'Deuda vencida',
+    a_bl_block: 'Bloqueo por lista negra', a_bl_rel: 'Cliente liberado de lista negra',
+    mod_dispatch: 'Despacho y Órdenes', mod_dispatch_d: 'Tablero diario, camiones, entregas',
+    mod_batch: 'Producción · Batcheo', mod_batch_d: 'Control de planta clase MPAQ — prototipo funcional',
+    mod_inv: 'Inventario y Compras', mod_inv_d: 'Cemento, agregados, aditivos, proveedores',
+    mod_bill: 'Ventas y Facturación', mod_bill_d: 'Tickets → facturas → Sage',
+    soon: 'Próxima fase', open: 'Abrir módulo', active: 'ACTIVO',
+    phase_note: 'Se construye en la siguiente fase del plan TerrasaOS',
+    back: '← Menú', batching: 'Batcheo',
+    tab_panel: 'Panel de Batcheo', tab_orders: 'Órdenes', tab_mixes: 'Mezclas',
+    tab_materials: 'Materiales', tab_tickets: 'Tickets', tab_reports: 'Reportes', tab_audit: 'Bitácora',
+    load_setup: 'Configurar Carga', order: 'Orden', manual: 'Manual', mix: 'Mezcla',
+    qty: 'Cantidad (yd³)', truck: 'Camión', driver: 'Chofer', customer: 'Cliente', job: 'Obra',
+    start_batch: '▶ Iniciar Batcheo', hold: '⏸ Pausar', resume: '▶ Continuar', abort: '✕ Abortar',
+    discharge: '⬇ Descargar a Camión', new_load: 'Nueva Carga',
+    st_idle: 'En espera', st_weighing: 'Pesando', st_held: 'En pausa', st_alarm: 'Alarma — Aditivo',
+    st_ready: 'Listo para descarga', st_discharging: 'Descargando', st_done: 'Carga completa', st_aborted: 'Abortado',
+    agg_scale: 'Báscula de Agregados', cem_scale: 'Báscula de Cemento',
+    water_meters: 'Agua (medidor)', admix_meters: 'Aditivos (medidores)',
+    moisture_comp: 'Compensación de Humedad', moisture: 'Humedad', free_water: 'Agua libre',
+    ssd_target: 'Objetivo SSD', wet_target: 'Objetivo húmedo', water_adj: 'Agua ajustada',
+    water_reduced: 'reducción por humedad', wc_ratio: 'Relación w/c',
+    alarms: 'Alarmas y Eventos', no_alarms: 'Sin alarmas activas',
+    admix_fail: 'Falla de aditivo detectada — batcheo detenido (verificación de medidor doble)',
+    admix_fail_btn: 'Simular falla de aditivo', probe_on: 'Sonda de humedad: AUTO', probe_off: 'Sonda de humedad: MANUAL',
+    target: 'Objetivo', actual: 'Real', variance: 'Var.',
+    orders_today: 'Órdenes de Hoy', status: 'Estado', to_panel: 'Enviar al panel',
+    o_pending: 'Pendiente', o_batching: 'Batcheando', o_done: 'Completada', loads: 'Cargas',
+    mixes_title: 'Diseños de Mezcla (por yd³, SSD)', edit: 'Editar', save: 'Guardar', cancel: 'Cancelar',
+    add_mix: '+ Nueva mezcla', strength: 'Resistencia', slump: 'Asentamiento',
+    materials_title: 'Bines, Silos y Tanques', capacity: 'Capacidad', stock: 'Existencia',
+    receive: '+ Recibir material', low: 'BAJO', critical: 'CRÍTICO', ok: 'OK',
+    tickets_title: 'Tickets de Entrega', view: 'Ver', print: 'Imprimir', csv: 'Exportar CSV',
+    ticket: 'Ticket de Entrega', date: 'Fecha', plant: 'Planta', material_col: 'Material',
+    reports_title: 'Producción de Hoy', total_m3: 'yd³ producidos', loads_n: 'cargas',
+    avg_var: 'variación prom.', by_mix: 'yd³ por mezcla', consumed: 'Materiales consumidos hoy',
+    audit_title: 'Bitácora de Auditoría (todas las acciones, con hora)',
+    time: 'Hora', user: 'Usuario', action: 'Acción', operator: 'operador',
+    close: 'Cerrar', none_yet: '— aún no hay registros —',
+    freewheel: 'Modo freewheeling: puede preparar la siguiente carga durante la descarga',
+    water_hold: 'Retener agua', water_release: 'Liberar agua', water_held_note: 'Agua retenida por el operador',
+    select_order: '— seleccionar orden —', manual_mode: '— modo manual —',
+    a_start: 'Inicio de batcheo', a_hold: 'Pausa de batcheo', a_resume: 'Reanudar batcheo',
+    a_abort: 'Batcheo abortado', a_discharge: 'Descarga a camión', a_ticket: 'Ticket generado',
+    a_admix: 'ALARMA: falla de aditivo', a_mix: 'Mezcla editada', a_stock: 'Recepción de material',
+    a_plant: 'Cambio de planta', a_lang: 'Cambio de idioma', a_session: 'Sesión iniciada',
+    a_waterhold: 'Agua retenida', a_waterrel: 'Agua liberada', a_probe: 'Modo de sonda cambiado',
+    stock_low_alarm: 'Existencia baja', t: 'ton', l: 'L', kg: 'kg',
+  },
+  en: {
+    tagline: 'Building Confidence',
+    menu_title: 'Control Center',
+    dash_notifs: 'Notifications', dash_kpis: "Today's indicators", dash_depts: 'Departments',
+    n_none: 'All clear — no notifications', n_orders: 'open orders today', n_orders_one: 'open order today', open_orders_one: 'open order',
+    n_lowstock: 'Low material', k_m3: 'yd³ produced today', k_loads: 'loads today',
+    k_orders: 'open orders', k_trucks: 'trucks assigned', k_crit: 'low materials', k_var: 'avg variance',
+    d_dispatch: 'Dispatch', d_batch: 'Batch', d_inv: 'Inventory', d_bill: 'Billing',
+    d_qc: 'Quality', d_fleet: 'Fleet', d_clients: 'Clients', d_reports: 'Reports', d_settings: 'Settings',
+    home_sub: 'Your page in one tap',
+    admin: 'Admin', admin_title: 'Administration', all_plants: 'All plants',
+    open_orders_s: 'open orders', per_plant: 'Per-plant summary',
+    adm_users: 'Users', adm_mixes: 'Global mixes', adm_clients: 'Clients',
+    adm_reports: 'Corporate reports', adm_settings: 'Settings', home: 'Home',
+    company_today: 'Company total — today',
+    w_sand: 'Sand', w_stone: 'Stone', w_cement: 'Cement', w_admix: 'Admix',
+    w_orders: 'Orders', w_insvc: 'in service', w_outsvc: 'down', w_trucks: 'Trucks',
+    disp_ontime: 'On time', disp_late: 'Delayed', disp_ahead: 'Ahead', dispatch_lbl: 'Dispatch',
+    f_ar: 'Receivables', f_ap: 'Payables', f_tax: 'Accrued taxes', f_banks: 'Banks', f_net: 'Net', f_ar_s: 'Receivable', f_ap_s: 'Payable', f_tax_s: 'Taxes', f_costyd: 'Cost', f_pricesug: 'Price', f_avail_s: 'Available', f_checks_s: 'Outstanding', ts_yd: 'Yd³ MTD', ts_price: 'Avg Price', ts_cost: 'Cost %', ts_bep: 'Break-Even', ts_bep_ok: 'Reached', w_absent: 'Absences', w_disp: 'Dispatch', w_cash: 'Cash', w_credit: 'Credit', ot_lab: 'Overtime', ot_notif: 'on overtime',
+    qc_ok: 'In control', qc_warn: 'Review', qc_str: '28d strength', qc_var: 'Standard Deviation',
+    qc_wc: 'w/c', qc_cyl: 'Cylinders', qc_outtol: 'Out of tol.', qc_samples: 'Samples',
+    qc_eff: 'Cement efficiency', qc_pump: '3000 Pump mix', qc_wd: 'Water demand',
+    qc_adj: 'Cement adj.', qc_adj2: 'Admix adj.', qc_noadj: 'No adjustment needed', qc_sug: 'suggested', qc_claims: 'Claims', qc_mixpend: 'Mix Designs',
+    geo_name: 'Truck-Track', geo_trucks: 'trucks en route', geo_ok: 'All on route', geo_alert: 'Anomaly', geo_on: 'ON', geo_off: 'OFF', geo_off_note: 'Geo-Lock off',
+    g_onroute: 'On route', g_stopped: 'Stopped', g_offroute: 'Off route', g_shutdown: 'Shut down', g_tojob: 'Outbound', g_pour: 'Pouring', g_return: 'Return',
+    geo_wait: 'awaiting instructions', geo_contact: '📞 Contact', geo_auth: '✓ Authorize',
+    geo_lockact: '🔒 Immobilize', geo_fence: 'geofence active', geo_min: 'min',
+    a_geo: 'Truck-Track: anomaly detected', a_geo_res: 'Truck-Track: instruction sent', a_glock: 'Geo-Lock',
+    bl_title: 'Black List — Credit Hold', bl_short: 'Black List', bl_overdue: 'overdue',
+    bl_days: 'days past terms', bl_blocked: '🔒 Blacklisted customer — credit on hold',
+    bl_release: 'Release', bl_terms: 'Terms', bl_none: 'No customers on hold',
+    bl_customers: 'customers', bl_held: 'On hold', bl_debt: 'Overdue debt',
+    a_bl_block: 'Blocked by black list', a_bl_rel: 'Customer released from black list',
+    mod_dispatch: 'Dispatch & Orders', mod_dispatch_d: 'Daily board, trucks, deliveries',
+    mod_batch: 'Production · Batching', mod_batch_d: 'MPAQ-class plant control — working prototype',
+    mod_inv: 'Inventory & Purchasing', mod_inv_d: 'Cement, aggregates, admixtures, suppliers',
+    mod_bill: 'Sales & Billing', mod_bill_d: 'Tickets → invoices → Sage',
+    soon: 'Next phase', open: 'Open module', active: 'ACTIVE',
+    phase_note: 'Built in the next phase of the TerrasaOS plan',
+    back: '← Menu', batching: 'Batching',
+    tab_panel: 'Batch Panel', tab_orders: 'Orders', tab_mixes: 'Mix Designs',
+    tab_materials: 'Materials', tab_tickets: 'Tickets', tab_reports: 'Reports', tab_audit: 'Audit Log',
+    load_setup: 'Load Setup', order: 'Order', manual: 'Manual', mix: 'Mix',
+    qty: 'Quantity (yd³)', truck: 'Truck', driver: 'Driver', customer: 'Customer', job: 'Job site',
+    start_batch: '▶ Start Batch', hold: '⏸ Hold', resume: '▶ Continue', abort: '✕ Abort',
+    discharge: '⬇ Discharge to Truck', new_load: 'New Load',
+    st_idle: 'Idle', st_weighing: 'Weighing', st_held: 'Held', st_alarm: 'Alarm — Admixture',
+    st_ready: 'Ready to discharge', st_discharging: 'Discharging', st_done: 'Load complete', st_aborted: 'Aborted',
+    agg_scale: 'Aggregate Scale', cem_scale: 'Cement Scale',
+    water_meters: 'Water (meter)', admix_meters: 'Admixtures (meters)',
+    moisture_comp: 'Moisture Compensation', moisture: 'Moisture', free_water: 'Free water',
+    ssd_target: 'SSD target', wet_target: 'Wet target', water_adj: 'Adjusted water',
+    water_reduced: 'reduced for moisture', wc_ratio: 'w/c ratio',
+    alarms: 'Alarms & Events', no_alarms: 'No active alarms',
+    admix_fail: 'Admixture failure detected — batch stopped (dual-meter cross-check)',
+    admix_fail_btn: 'Simulate admix failure', probe_on: 'Moisture probe: AUTO', probe_off: 'Moisture probe: MANUAL',
+    target: 'Target', actual: 'Actual', variance: 'Var.',
+    orders_today: "Today's Orders", status: 'Status', to_panel: 'Send to panel',
+    o_pending: 'Pending', o_batching: 'Batching', o_done: 'Completed', loads: 'Loads',
+    mixes_title: 'Mix Designs (per yd³, SSD)', edit: 'Edit', save: 'Save', cancel: 'Cancel',
+    add_mix: '+ New mix', strength: 'Strength', slump: 'Slump',
+    materials_title: 'Bins, Silos & Tanks', capacity: 'Capacity', stock: 'On hand',
+    receive: '+ Receive material', low: 'LOW', critical: 'CRITICAL', ok: 'OK',
+    tickets_title: 'Delivery Tickets', view: 'View', print: 'Print', csv: 'Export CSV',
+    ticket: 'Delivery Ticket', date: 'Date', plant: 'Plant', material_col: 'Material',
+    reports_title: "Today's Production", total_m3: 'yd³ produced', loads_n: 'loads',
+    avg_var: 'avg variance', by_mix: 'yd³ by mix', consumed: 'Materials consumed today',
+    audit_title: 'Audit Log (every action, timestamped)',
+    time: 'Time', user: 'User', action: 'Action', operator: 'operator',
+    close: 'Close', none_yet: '— no records yet —',
+    freewheel: 'Freewheeling mode: you can prep the next load during discharge',
+    water_hold: 'Hold water', water_release: 'Release water', water_held_note: 'Water held by operator',
+    select_order: '— select order —', manual_mode: '— manual mode —',
+    a_start: 'Batch started', a_hold: 'Batch held', a_resume: 'Batch resumed',
+    a_abort: 'Batch aborted', a_discharge: 'Discharged to truck', a_ticket: 'Ticket generated',
+    a_admix: 'ALARM: admixture failure', a_mix: 'Mix design edited', a_stock: 'Material received',
+    a_plant: 'Plant switched', a_lang: 'Language switched', a_session: 'Session started',
+    a_waterhold: 'Water held', a_waterrel: 'Water released', a_probe: 'Probe mode changed',
+    stock_low_alarm: 'Low stock', t: 'ton', l: 'L', kg: 'kg',
+  }
+};
+function t(k){ return (I18N[S.lang] && I18N[S.lang][k]) || I18N.es[k] || k; }
+
+/* ---------- seed data ---------- */
+function seedBins(){ return [
+  { id:'b1', kind:'agg', name:'Grava 3/4"', stock: 92, cap: 120, moisture: 1.8 },
+  { id:'b2', kind:'agg', name:'Grava 3/8"', stock: 61, cap: 100, moisture: 2.1 },
+  { id:'b3', kind:'agg', name:'Arena natural', stock: 74, cap: 110, moisture: 4.6 },
+  { id:'b4', kind:'agg', name:'Arena manuf.', stock: 38, cap: 100, moisture: 3.2 },
+  { id:'s1', kind:'cem', name:'Cemento Portland I', stock: 55, cap: 80 },
+  { id:'s2', kind:'cem', name:'Cemento Portland II', stock: 21, cap: 80 },
+  { id:'w1', kind:'wat', name:'Agua normal', stock: 18000, cap: 25000 },
+  { id:'w2', kind:'wat', name:'Agua reciclada', stock: 6400, cap: 12000 },
+  { id:'a1', kind:'adm', name:'Plastificante', stock: 640, cap: 1000 },
+  { id:'a2', kind:'adm', name:'Retardante', stock: 210, cap: 800 },
+  { id:'a3', kind:'adm', name:'Acelerante', stock: 95, cap: 600 },
+]; }
+
+const S = {
+  lang: 'es',
+  plantId: 'p1',
+  plants: { p1: { num:'01', bins: seedBins(), fleet:{inSvc:6, outSvc:1}, disp:'ontime', dispMin:0, absent:1, sales:{cash:2450, credit:8620}, ot:[{name:'J. Rivera',hrs:1.5},{name:'C. Meléndez',hrs:0.7}] },
+            p2: { num:'02', bins: seedBins(), fleet:{inSvc:5, outSvc:1}, disp:'late', dispMin:15, absent:0, sales:{cash:0, credit:6400}, ot:[{name:'L. Ayala',hrs:2.2}] },
+            p3: { num:'03', bins: seedBins(), fleet:{inSvc:4, outSvc:0}, disp:'ahead', dispMin:10, absent:2, sales:{cash:1200, credit:3800}, ot:[] },
+            p4: { num:'04', bins: seedBins(), fleet:{inSvc:3, outSvc:2}, disp:'ontime', dispMin:0, absent:0, sales:{cash:900, credit:5100}, ot:[{name:'P. Díaz',hrs:0.5}] } },
+  mixes: [
+    { id:'m1', name:'3000 PSI', strength:'3000 psi', slump:'4"',  rec:{ b1:551, b2:199, b3:635, b4:0,  cem:235, water:136, a1:1.1, a2:0.5, a3:0 } },
+    { id:'m2', name:'3500 PSI', strength:'3500 psi', slump:'4"',  rec:{ b1:558, b2:191, b3:612, b4:0,  cem:256, water:135, a1:1.3, a2:0.5, a3:0 } },
+    { id:'m3', name:'4000 PSI', strength:'4000 psi', slump:'5"',  rec:{ b1:566, b2:184, b3:581, b4:46, cem:277, water:132, a1:1.5, a2:0.6, a3:0 } },
+    { id:'m4', name:'5000 PSI', strength:'5000 psi', slump:'5"',  rec:{ b1:574, b2:176, b3:536, b4:92, cem:321, water:126, a1:2.0, a2:0.7, a3:0 } },
+  ],
+  orders: [
+    { id:'o1', plant:'p1', customer:'Constructora Del Valle', job:'Residencial Monte Alto, Caguas', mixId:'m3', total:24, delivered:16, loadSize:8, truck:'CM-04', driver:'J. Rivera', status:'pending' },
+    { id:'o2', plant:'p1', customer:'F & R Construction', job:'Puente PR-52 km 18', mixId:'m4', total:16, delivered:8, loadSize:8, truck:'CM-07', driver:'M. Soto', status:'pending' },
+    { id:'o3', plant:'p1', customer:'JR Builders', job:'Plaza Comercial Cayey', mixId:'m1', total:9,  delivered:0, loadSize:9, truck:'CM-02', driver:'A. Cruz', status:'pending' },
+    { id:'o4', plant:'p2', customer:'Meliá Desarrollos', job:'Torre Cond. Ponce Bay', mixId:'m2', total:30, delivered:21, loadSize:10, truck:'CM-11', driver:'R. Ortiz', status:'pending' },
+    { id:'o5', plant:'p3', customer:'Caribe Infra Group', job:'Escuela Bo. Pueblito', mixId:'m1', total:12, delivered:3, loadSize:6, truck:'CM-15', driver:'L. Vega', status:'pending' },
+    { id:'o6', plant:'p4', customer:'Desarrollos del Este', job:'Almacén Humacao', mixId:'m3', total:20, delivered:18, loadSize:10, truck:'CM-21', driver:'P. Díaz', status:'pending' },
+  ],
+  blacklist: [
+    { name:'F & R Construction', owed:14200, daysOver:21, terms:'Net 30' },
+    { name:'Constructora Vega Alta', owed:8900,  daysOver:34, terms:'Net 30' },
+  ],
+  geo: { lockOn: true, trips: [
+    { truck:'MT-01', plant:'01', job:'Monte Alto, Caguas', progress:62, status:'onroute', min:0 },
+    { truck:'MT-02', plant:'01', job:'Puente PR-52', progress:31, status:'onroute', min:0 },
+    { truck:'MT-03', plant:'02', job:'Cond. Ponce Bay', progress:48, status:'stopped', min:4 },
+    { truck:'MT-04', plant:'03', job:'Bo. Pueblito', progress:84, status:'onroute', min:0 },
+  ]},
+  qc: { cyl: 6, samples: 3, str28: 102, breaks: {3000: 3240, 4000: 3950, 5000: 5090}, admixAdj: 0.3, retardAdj: -2.0, eff: 9.2, pump3000: 3240, waterDemand: 34, waterTarget: 32, claims: 2, mixPend: 1 },
+  top: { ydMtd: 1284, avgPrice: 131.20, fixedMo: 148000, varCost: 86.0 },
+  finance: { ar: 187450, ap: 96210, tax: 14380, costYd: 96.75, checksOut: 28450,
+    hacienda: { bal: 11200, days: 18, terms: 'Plan de pago 6 meses', rows: [
+      { d:'05/30', ref:'Plan #PL-2287 — pago 2/6', amt:-2000, bal:15200 },
+      { d:'06/30', ref:'Plan #PL-2287 — pago 3/6', amt:-2000, bal:13200 },
+      { d:'07/05', ref:'IVU jun — declaración', amt:1835, bal:15035 },
+      { d:'07/15', ref:'Recargo 1.5% atraso', amt:165, bal:15200 },
+      { d:'07/18', ref:'Abono parcial', amt:-4000, bal:11200 } ] },
+    argos: { bal: 42650, days: 12, terms: 'Net 30', rows: [
+      { d:'06/12', ref:'FAC-88231 — cemento granel 84 ton', amt:18400, bal:18400 },
+      { d:'06/28', ref:'FAC-88794 — cemento granel 62 ton', amt:14250, bal:32650 },
+      { d:'07/08', ref:'Pago ck #2231', amt:-10000, bal:22650 },
+      { d:'07/16', ref:'FAC-89102 — cemento granel 46 ton', amt:10000, bal:32650 },
+      { d:'07/20', ref:'FAC-89344 — cemento granel 44 ton', amt:10000, bal:42650 } ] },
+    banks: [ {name:'BPPR', last:'4521', bal: 84320} ] },
+  tickets: [], audit: [], alarms: [],
+  batch: null, ticketSeq: 10241,
+  probeAuto: true, tab: 'panel', view: 'home', editingMix: null, selOrder: '', otOpen: {},
+};
+
+/* per-plant stock variation so each plant looks distinct */
+(function(){
+  const mult = { p1:1.0, p2:0.72, p3:1.22, p4:0.5 };
+  const jit  = [1.0, 0.85, 1.12, 0.78, 1.05, 0.92, 1.15, 0.7, 1.08, 0.88, 0.95];
+  Object.entries(S.plants).forEach(([id,p])=>{
+    p.bins.forEach((b,i)=>{ b.stock = Math.min(b.cap*0.97, b.stock * mult[id] * jit[i % jit.length]); });
+  });
+})();
+
+function plant(){ return S.plants[S.plantId]; }
+function pname(){ return `${t('plant')} ${plant().num}`; }
+function bin(id){ return plant().bins.find(b=>b.id===id); }
+function mix(id){ return S.mixes.find(m=>m.id===id); }
+function fmt(n,d){ return Number(n).toLocaleString(S.lang==='es'?'es-PR':'en-US',{minimumFractionDigits:d===undefined?0:d, maximumFractionDigits:d===undefined?0:d}); }
+function now(){ return new Date(); }
+function money(n){ return '$' + fmt(n,0); }
+function moneyK(n){ return n>=10000 ? '$'+fmt(n/1000,0)+'k' : '$'+fmt(n,0); }
+function hhmmss(d){ return d.toTimeString().slice(0,8); }
+
+function audit(key, detail){
+  S.audit.unshift({ time: hhmmss(now()), user: t('operator'), key, detail: detail||'' });
+  if(S.tab==='audit') renderTab();
+}
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(()=>el.classList.remove('show'), 2600);
+}
+
+/* ---------- batch engine ---------- */
+const TICK = 100; // ms
+let timer = null;
+
+function computeTargets(mixId, qty){
+  const m = mix(mixId);
+  const items = [];
+  let freeWaterTotal = 0;
+  ['b1','b2','b3','b4'].forEach(bid=>{
+    const ssd = (m.rec[bid]||0) * qty;
+    if(ssd<=0) return;
+    const b = bin(bid);
+    const moist = b.moisture||0;
+    const wet = ssd * (1+moist/100);
+    const free = wet - ssd; // kg ≈ liters
+    freeWaterTotal += free;
+    items.push({ id:bid, name:b.name, kind:'agg', ssd, target: wet, free, moist, done:0, actual:0 });
+  });
+  const cemT = m.rec.cem * qty;
+  items.push({ id:'s1', name:bin('s1').name, kind:'cem', ssd:cemT, target:cemT, free:0, moist:0, done:0, actual:0 });
+  const waterSSD = m.rec.water * qty;
+  const waterAdj = Math.max(0, waterSSD - freeWaterTotal);
+  items.push({ id:'w1', name:bin('w1').name, kind:'wat', ssd:waterSSD, target:waterAdj, free:0, moist:0, done:0, actual:0 });
+  ['a1','a2','a3'].forEach(aid=>{
+    const T = (m.rec[aid]||0) * qty;
+    if(T<=0) return;
+    items.push({ id:aid, name:bin(aid).name, kind:'adm', ssd:T, target:T, free:0, moist:0, done:0, actual:0 });
+  });
+  return { items, freeWaterTotal, waterSSD, waterAdj, cemT };
+}
+
+function startBatch(){
+  if(S.batch && !['done','aborted'].includes(S.batch.phase)){ return; }
+  const orderSel = S.selOrder || '';
+  let order=null, mixId, qty, truck, driver, customer, job;
+  if(orderSel){
+    order = S.orders.find(o=>o.id===orderSel);
+    if(order && isBlacklisted(order.customer)){
+      toast(t('bl_blocked')); audit('a_bl_block', order.customer); return;
+    }
+    mixId = order.mixId;
+    qty = Math.min(order.loadSize, order.total - order.delivered);
+    truck = order.truck; driver = order.driver; customer = order.customer; job = order.job;
+    order.status='batching';
+  } else {
+    mixId = document.getElementById('mixSel').value;
+    qty = parseFloat(document.getElementById('qtyInp').value)||8;
+    truck = document.getElementById('truckInp').value||'CM-00';
+    driver = document.getElementById('driverInp').value||'—';
+    customer = 'Venta directa'; job = 'Mostrador';
+  }
+  qty = Math.max(0.5, Math.min(12, qty));
+  const c = computeTargets(mixId, qty);
+  S.batch = {
+    phase:'weighing', orderId: order?order.id:null, mixId, qty, truck, driver, customer, job,
+    items: c.items, freeWaterTotal: c.freeWaterTotal, waterSSD: c.waterSSD, waterAdj: c.waterAdj,
+    aggIdx: 0, discharge: 0, waterHeld: false, admixFailed: false, elapsed: 0,
+  };
+  audit('a_start', `${mix(mixId).name} · ${qty} yd³ · ${truck}`);
+  S.alarms = [];
+  renderTab();
+  if(timer) clearInterval(timer);
+  timer = setInterval(tick, TICK);
+}
+
+function rate(kind, target){
+  // per-tick delivery rates (units per 100ms), sized so a load takes ~20-30s
+  if(kind==='agg') return Math.max(28, target/90);
+  if(kind==='cem') return Math.max(14, target/130);
+  if(kind==='wat') return Math.max(6, target/140);
+  return Math.max(0.08, target/150); // admix
+}
+function noise(v, pct){ return v * (1 + (Math.random()*2-1)*pct); }
+
+function tick(){
+  const B = S.batch; if(!B) return;
+  if(B.phase==='held' || B.phase==='alarm') return;
+  B.elapsed += TICK;
+  if(B.phase==='weighing'){
+    const aggs = B.items.filter(i=>i.kind==='agg');
+    const cur = aggs[B.aggIdx];
+    if(cur && cur.done < cur.target){
+      cur.done = Math.min(cur.target, cur.done + noise(rate('agg',cur.target),0.35));
+      if(cur.done >= cur.target){ cur.actual = noise(cur.target, 0.006); B.aggIdx++; }
+    } else if(cur){ B.aggIdx++; }
+    const cem = B.items.find(i=>i.kind==='cem');
+    if(cem.done < cem.target){
+      cem.done = Math.min(cem.target, cem.done + noise(rate('cem',cem.target),0.3));
+      if(cem.done>=cem.target) cem.actual = noise(cem.target,0.005);
+    }
+    const wat = B.items.find(i=>i.kind==='wat');
+    if(!B.waterHeld && wat.done < wat.target){
+      wat.done = Math.min(wat.target, wat.done + noise(rate('wat',wat.target),0.2));
+      if(wat.done>=wat.target) wat.actual = noise(wat.target,0.008);
+    }
+    B.items.filter(i=>i.kind==='adm').forEach(a=>{
+      if(a.done < a.target){
+        if(B.simFail && !B.admixFailed && a.done > a.target*0.5){
+          B.admixFailed = true; B.phase='alarm';
+          S.alarms.unshift({ time: hhmmss(now()), msg: t('admix_fail'), level:'critical' });
+          audit('a_admix', a.name);
+          renderPanelStatus(); renderAlarms(); return;
+        }
+        a.done = Math.min(a.target, a.done + noise(rate('adm',a.target),0.25));
+        if(a.done>=a.target) a.actual = noise(a.target,0.01);
+      }
+    });
+    const allDone = B.items.every(i=> i.done >= i.target - 0.001) && B.aggIdx >= aggs.length;
+    if(allDone && !B.waterHeld){ B.phase='ready'; renderPanelStatus(); }
+  }
+  else if(B.phase==='discharging'){
+    B.discharge = Math.min(100, B.discharge + 0.9);
+    if(B.discharge>=100){ completeBatch(); return; }
+  }
+  updatePanelLive();
+}
+
+function holdBatch(){ const B=S.batch; if(!B) return;
+  if(B.phase==='weighing'){ B.phase='held'; audit('a_hold'); }
+  else if(B.phase==='held'){ B.phase='weighing'; audit('a_resume'); }
+  else if(B.phase==='alarm'){ B.phase='weighing'; B.simFail=false; audit('a_resume','cross-check OK'); S.alarms.unshift({time:hhmmss(now()), msg:'Cross-check OK — reanudado', level:'good'}); renderAlarms(); }
+  renderPanelStatus();
+}
+function abortBatch(){ const B=S.batch; if(!B) return;
+  B.phase='aborted'; clearInterval(timer); timer=null;
+  if(B.orderId){ const o=S.orders.find(x=>x.id===B.orderId); if(o) o.status = o.delivered>0 ? 'pending' : 'pending'; }
+  audit('a_abort'); renderTab();
+}
+function dischargeBatch(){ const B=S.batch; if(!B || B.phase!=='ready') return;
+  B.phase='discharging'; audit('a_discharge', `${B.truck}`); renderPanelStatus();
+}
+function toggleWater(){ const B=S.batch; if(!B) return;
+  B.waterHeld = !B.waterHeld; audit(B.waterHeld?'a_waterhold':'a_waterrel'); renderPanelStatus();
+}
+
+function completeBatch(){
+  const B = S.batch;
+  B.phase='done'; clearInterval(timer); timer=null;
+  // finalize actuals for anything not stamped
+  B.items.forEach(i=>{ if(!i.actual) i.actual = noise(i.target, 0.008); });
+  // decrement inventory
+  B.items.forEach(i=>{
+    const b = bin(i.id); if(!b) return;
+    if(i.kind==='agg'||i.kind==='cem') b.stock = Math.max(0, b.stock - i.actual/1000);
+    else b.stock = Math.max(0, b.stock - i.actual);
+  });
+  // low stock alarms
+  plant().bins.forEach(b=>{
+    const p = b.stock/b.cap;
+    if(p < 0.12) S.alarms.unshift({ time:hhmmss(now()), msg:`${t('stock_low_alarm')}: ${b.name} (${fmt(p*100,0)}%)`, level:'critical' });
+    else if(p < 0.22) S.alarms.unshift({ time:hhmmss(now()), msg:`${t('stock_low_alarm')}: ${b.name} (${fmt(p*100,0)}%)`, level:'warning' });
+  });
+  // w/c ratio from actuals
+  const cemA = B.items.find(i=>i.kind==='cem').actual;
+  const watA = B.items.find(i=>i.kind==='wat').actual + B.freeWaterTotal;
+  const wc = watA / cemA;
+  const tk = {
+    num: S.ticketSeq++, time: hhmmss(now()), dateISO: new Date().toISOString().slice(0,10),
+    plant: pname(), plantId: S.plantId, customer: B.customer, job: B.job, truck: B.truck, driver: B.driver,
+    mixName: mix(B.mixId).name, qty: B.qty, wc,
+    moistures: B.items.filter(i=>i.kind==='agg').map(i=>({name:i.name, m:i.moist})),
+    lines: B.items.map(i=>({ name:i.name, kind:i.kind, target:i.target, actual:i.actual,
+      varPct: (i.actual-i.target)/i.target*100 })),
+  };
+  S.tickets.unshift(tk);
+  S.top.ydMtd += B.qty;
+  if(B.orderId){
+    const o = S.orders.find(x=>x.id===B.orderId);
+    o.delivered += B.qty;
+    o.status = o.delivered >= o.total - 0.01 ? 'done' : 'pending';
+    if(o.status==='done' && S.selOrder===o.id) S.selOrder='';
+  }
+  audit('a_ticket', `#${tk.num} · ${tk.mixName} · ${tk.qty} yd³`);
+  // probe drift
+  if(S.probeAuto){
+    plant().bins.filter(b=>b.kind==='agg').forEach(b=>{
+      b.moisture = Math.max(0.3, Math.min(9, b.moisture + (Math.random()*2-1)*0.35));
+    });
+  }
+  renderTab();
+  toast(`${t('a_ticket')} #${tk.num}`);
+}
+
+/* ---------- rendering ---------- */
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function renderHeader(){
+  const facSvg = `<svg viewBox="0 0 64 64" width="19" height="19" fill="none" stroke="#eafcf0" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="6" y="11" width="26" height="17" rx="2"/>
+      <path d="M9 28 L29 28 L19 42 Z"/>
+      <path d="M11.5 30 L8 54 M26.5 30 L30 54"/>
+      <path d="M40 16 Q48 9 56 16 L56 36 L48 44 L40 36 Z"/>
+      <path d="M42.5 38 L39 54 M53.5 38 L57 54"/></svg>`;
+  document.getElementById('plantSel').innerHTML = `
+    <button class="psel-btn" onclick="togglePsel(event)">
+      <span class="psel-fac">${facSvg}</span>
+      <span><span class="psel-lbl">${t('plant')}</span><br><span class="psel-num">${plant().num}</span></span>
+      <svg class="psel-chev" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 6 L8 10.5 L12.5 6"/></svg>
+    </button>
+    <div class="psel-menu">
+      ${Object.entries(S.plants).map(([id,p])=>{
+        const nOrd = S.orders.filter(o=>o.plant===id && o.status!=='done').length;
+        return `<button class="psel-item ${id===S.plantId?'sel':''}" onclick="switchPlant('${id}')">
+          <span class="psel-bnum">${p.num}</span>
+          <span><span class="psel-iname">${t('plant')} ${p.num}</span><br>
+          <span class="psel-istat">${nOrd} ${t(nOrd===1?'n_orders_one':'n_orders')}</span></span>
+          ${id===S.plantId?'<span class="psel-check">✓</span>':''}
+        </button>`;}).join('')}
+    </div>`;
+  const lb = document.getElementById('langBtn'); if(lb) lb.textContent = S.lang==='es' ? 'EN' : 'ES';
+  renderTopStats();
+  renderGeo();
+  document.getElementById('tagline').textContent = t('tagline');
+}
+
+/* custom department icons (SVG, glass style) */
+const ICONS = {
+  // mixer truck facing right; `overlay` renders centered on the drum
+  truck: (overlay)=>`<svg viewBox="0 0 64 64" width="44" height="44">
+    <g stroke="#eafcf0" stroke-width="2.6" fill="rgba(255,255,255,.16)" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M9 22 Q22 14 34 19 Q40 25 37 33 Q33 40 21 40 Q11 38 8 30 Q7 25 9 22 Z"/>
+      <path d="M34 24 L40 27 L40 40 L34 38"/>
+      <path d="M6 44 L58 44 L58 40 L44 40 L44 30 L52 30 L58 38"/>
+      <path d="M44 30 L44 44"/>
+    </g>
+    <g fill="#0c3a1d" stroke="#eafcf0" stroke-width="2.4">
+      <circle cx="16" cy="47" r="5"/><circle cx="30" cy="47" r="5"/><circle cx="50" cy="47" r="5"/>
+    </g>
+    ${overlay||''}
+  </svg>`,
+  arrow: `<g stroke="#e8ef3a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M15 29 L29 29 M29 29 L23 23 M29 29 L23 35"/></g>`,
+  wrench: `
+    <!-- screwdriver, crossing one way -->
+    <g transform="translate(30,31) rotate(-45)">
+      <g stroke="#08301a" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".9">
+        <path d="M0 -20 L0 6" stroke-width="7"/>
+        <path d="M0 6 L0 24" stroke-width="11"/>
+      </g>
+      <path d="M0 -20 L0 6" stroke="#e8ef3a" stroke-width="3.6" stroke-linecap="round" fill="none"/>
+      <path d="M-2.6 -21.5 L2.6 -21.5 L0.9 -17 L-0.9 -17 Z" fill="#e8ef3a"/>
+      <rect x="-4" y="5" width="8" height="19" rx="3.6" fill="#e8ef3a" stroke="#08301a" stroke-width="1.6"/>
+      <path d="M-1.6 9 L-1.6 20 M1.6 9 L1.6 20" stroke="#0c3a1d" stroke-width="1.3" stroke-linecap="round"/>
+    </g>
+    <!-- wrench, crossing the other way -->
+    <g transform="translate(30,31) rotate(45)">
+      <g stroke="#08301a" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".9">
+        <path d="M0 25 L0 -4" stroke-width="9"/>
+        <path d="M-5.5 -13 A7.5 7.5 0 1 1 5.5 -13 M-5.5 -13 L-5.5 -6.5 L-2.5 -4 M5.5 -13 L5.5 -6.5 L2.5 -4" stroke-width="7"/>
+      </g>
+      <g stroke="#e8ef3a" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M0 25 L0 -4" stroke-width="5.4"/>
+        <path d="M-5.5 -13 A7.5 7.5 0 1 1 5.5 -13 M-5.5 -13 L-5.5 -6.5 L-2.5 -4 M5.5 -13 L5.5 -6.5 L2.5 -4" stroke-width="3.8"/>
+      </g>
+    </g>`,
+  plantSilo: `<svg viewBox="0 0 64 64" width="44" height="44">
+    <g stroke="#eafcf0" stroke-width="2.8" fill="rgba(255,255,255,.16)" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="5" y="12" width="26" height="16" rx="2"/>
+      <path d="M8 28 L28 28 L18 41 Z"/>
+      <path d="M10 30.5 L7 52 M26 30.5 L29 52"/>
+      <path d="M38 17 Q47 9 56 17 L56 36 L47 45 L38 36 Z"/>
+      <path d="M40 38 L36 52 M54 38 L58 52"/>
+      <path d="M3 52 L61 52" fill="none" stroke="rgba(234,252,240,.55)" stroke-width="2.2"/>
+    </g>
+    <g stroke="#e8ef3a" stroke-width="3" stroke-linecap="round" fill="none">
+      <path d="M18 43 L18 48 M47 47 L47 50"/>
+      <path d="M9 17 L27 17" stroke-width="2.4"/>
+    </g>
+  </svg>`,
+  stoneSand: `<svg viewBox="0 0 64 64" width="44" height="44">
+    <g stroke="#eafcf0" stroke-width="2.6" fill="rgba(255,255,255,.16)" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M6 46 L11 32 L20 28 L27 36 L25 46 Z"/>
+      <path d="M15 46 L19 39 L25 42 L24 46 Z" fill="rgba(255,255,255,.24)"/>
+      <path d="M32 46 Q44 24 60 46 Z"/>
+    </g>
+    <g fill="#e8ef3a">
+      <circle cx="42" cy="42" r="1.6"/><circle cx="48" cy="38" r="1.6"/><circle cx="52" cy="43" r="1.6"/><circle cx="46" cy="44" r="1.3"/>
+    </g>
+    <path d="M4 48 L60 48" stroke="rgba(234,252,240,.5)" stroke-width="2" stroke-linecap="round"/>
+  </svg>`,
+};
+
+function renderTopStats(){
+  const el = document.getElementById('topStats'); if(!el) return;
+  const margin = S.top.avgPrice - S.top.varCost;
+  const bep = S.top.fixedMo / Math.max(1,margin);
+  const rem = Math.max(0, bep - S.top.ydMtd);
+  const pct = Math.min(100, S.top.ydMtd / bep * 100);
+  const done = rem <= 0;
+  el.innerHTML = `
+    <span class="tstat wide" title="Yardas del mes vs break-even: $${fmt(S.top.fixedMo,0)} fijos ÷ margen $${margin.toFixed(2)}/yd³ = ${fmt(bep,0)} yd³ · faltan ${fmt(rem,0)}">
+      <span class="tlab">${t('ts_yd')} · ${t('ts_bep')}</span>
+      <span class="trow"><span class="tval">${fmt(S.top.ydMtd,0)}</span>
+        <span class="tsub">/ ${fmt(bep,0)} yd³</span>
+        ${done? `<span class="tok">✓ ${t('ts_bep_ok')}</span>`:''}</span>
+      <span class="tbar"><i class="${done?'done':''}" style="width:${Math.max(3,pct)}%"></i></span>
+    </span>`;
+}
+/* real-time drift (demo): price/cost tick gently like live data */
+setInterval(()=>{
+  S.top.avgPrice = Math.max(120, Math.min(142, S.top.avgPrice + (Math.random()-0.5)*0.5));
+  S.finance.costYd = Math.max(92, Math.min(103, S.finance.costYd + (Math.random()-0.5)*0.25));
+  renderTopStats();
+}, 5000);
+
+function renderMenu(){
+  document.getElementById('menuTitle').textContent = `${t('menu_title')} — ${pname()}`;
+  const tks = S.tickets.filter(tk=>tk.plantId===S.plantId);
+  const m3 = tks.reduce((s,tk)=>s+tk.qty,0);
+  const openOrders = S.orders.filter(o=>o.plant===S.plantId && o.status!=='done');
+  const trucks = [...new Set(openOrders.map(o=>o.truck))].length;
+  const lows = plant().bins.filter(b=> b.stock/b.cap < 0.22);
+  const allVars = tks.flatMap(tk=>tk.lines.map(l=>Math.abs(l.varPct)));
+  const avgVar = allVars.length? (allVars.reduce((a,b)=>a+b,0)/allVars.length).toFixed(2)+'%' : '—';
+  const hm = hhmmss(now()).slice(0,5);
+  const notifs = [];
+  lows.forEach(b=>{ const p=b.stock/b.cap;
+    notifs.push({icon:p<0.12?'⛔':'⚠️', cls:p<0.12?'crit':'warn', title:`${t('n_lowstock')}: ${b.name}`, detail:`${fmt(p*100,0)}% — ${pname()}`, time:hm}); });
+  if(plant().ot && plant().ot.length) notifs.push({icon:'⏱', cls:'warn',
+    title:`${plant().ot.length} ${t('ot_notif')} — ${plant().ot.reduce((s,e)=>s+e.hrs,0).toFixed(1)}h`,
+    detail: plant().ot.map(e=>`${e.name} +${e.hrs.toFixed(1)}h`).join(' · '), time:hm});
+  openOrders.filter(o=>isBlacklisted(o.customer)).forEach(o=> notifs.push({icon:'🚫', cls:'crit',
+    title:`${t('bl_short')}: ${o.customer}`, detail:`${t('bl_held')} — ${o.job}`, time:hm}));
+  geoAnomalies().forEach(tp=> notifs.push({icon:'🛰️', cls:'crit',
+    title:`Truck-Track: ${tp.truck} ${t({stopped:'g_stopped',offroute:'g_offroute',shutdown:'g_shutdown'}[tp.status]||'g_stopped')}`,
+    detail:`${tp.job} — ${t('geo_wait')}`, time:hm}));
+  S.alarms.slice(0,2).forEach(a=> notifs.push({
+    icon:a.level==='critical'?'⛔':a.level==='warning'?'⚠️':'✅',
+    cls:a.level==='critical'?'crit':a.level==='warning'?'warn':'good',
+    title:a.msg, detail:'', time:a.time.slice(0,5)}));
+  if(openOrders.length) notifs.push({icon:'🗓️', cls:'good', title:`${openOrders.length} ${t(openOrders.length===1?'n_orders_one':'n_orders')}`,
+    detail: openOrders.slice(0,2).map(o=>o.customer).join(' · '), time:hm});
+  if(!notifs.length) notifs.push({icon:'✅', cls:'good', title:t('n_none'), detail:'', time:hm});
+  const kpis = [
+    {v:fmt(m3,1), l:t('k_m3'), i:'🧱'},
+    {v:tks.length, l:t('k_loads'), i:'🚚'},
+    {v:openOrders.length, l:t('k_orders'), i:'🗓️'},
+    {v:trucks, l:t('k_trucks'), i:'🚛'},
+    {v:lows.length, l:t('k_crit'), i:'📦'},
+    {v:avgVar, l:t('k_var'), i:'🎯'},
+  ];
+  const APPS = [
+    {k:'d_dispatch', i:ICONS.truck(ICONS.arrow), on:false},
+    {k:'d_batch', i:ICONS.plantSilo, on:true},
+    {k:'d_inv', i:ICONS.stoneSand, on:false, badge: lows.length||null},
+    {k:'d_bill', i:ICO.invoice(40), on:false},
+    {k:'d_qc', i:QC_APP, on:false},
+    {k:'d_fleet', i:ICONS.truck(ICONS.wrench), on:false},
+    {k:'d_clients', i:ICO.clients(40), on:false},
+    {k:'d_reports', i:ICO.chart(40), on:false},
+    {k:'d_settings', i:ICO.gear(40), on:false},
+  ];
+  document.getElementById('menuGrid').innerHTML = `
+    <div class="dashsec"><div class="dashtitle">${t('dash_notifs')}</div>
+      <div class="notifstrip">${notifs.slice(0,4).map(n=>`
+        <div class="ncard ${n.cls}"><span class="nico">${n.icon}</span>
+          <div><div class="ntitle">${esc(n.title)}</div>${n.detail?`<div class="ndetail">${esc(n.detail)}</div>`:''}</div>
+          <span class="ntime">${n.time}</span></div>`).join('')}</div></div>
+    <div class="dashsec"><div class="dashtitle">${t('dash_kpis')} — ${esc(pname())}</div>
+      <div class="kpigrid">${kpis.map(k=>`
+        <div class="kpi"><span class="kpiico">${k.i}</span><div class="kpiv">${k.v}</div><div class="kpil">${k.l}</div></div>`).join('')}</div></div>
+    <div class="dashsec"><div class="dashtitle">${t('dash_depts')}</div>
+      <div class="appgrid">${APPS.map(a=>`
+        <button class="app ${a.on?'on':'off'}" onclick="${a.on?'openBatching()':"toast(t('phase_note'))"}">
+          <span class="appicon">${a.i}${a.badge?`<span class="appbadge">${a.badge}</span>`:''}${a.on?'<span class="appdot"></span>':''}</span>
+          <span class="applabel">${t(a.k)}</span>
+        </button>`).join('')}</div></div>`;
+}
+
+function openBatching(){ S.view='batch'; render(); }
+function backToMenu(){ S.view='menu'; render(); }
+function goHome(){ S.view='home'; render(); }
+function goPlant(id){ S.plantId=id; S.selOrder=''; S.view='menu'; audit('a_plant', pname()); render(); }
+function goAdmin(){ S.view='admin'; render(); }
+
+const FAC_SVG = `<svg viewBox="0 0 64 64" width="30" height="30" fill="none" stroke="#eafcf0" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round">
+  <rect x="6" y="11" width="26" height="17" rx="2" fill="rgba(255,255,255,.14)"/>
+  <path d="M9 28 L29 28 L19 42 Z" fill="rgba(255,255,255,.14)"/>
+  <path d="M11.5 30 L8 54 M26.5 30 L30 54"/>
+  <path d="M40 16 Q48 9 56 16 L56 36 L48 44 L40 36 Z" fill="rgba(255,255,255,.14)"/>
+  <path d="M42.5 38 L39 54 M53.5 38 L57 54"/>
+</svg>`;
+
+function matPct(p, ids){
+  const bs = p.bins.filter(b=>ids.includes(b.id));
+  return bs.reduce((s,b)=>s + b.stock/b.cap, 0) / bs.length * 100;
+}
+function wbar(label, pct, pid){
+  const cls = pct<12?'critical':pct<25?'warning':'';
+  return `<div class="wbar" onclick="event.stopPropagation();goPlantInv('${pid}')" title="${fmt(pct,0)}%">
+    <span class="wlbl">${label}</span>
+    <div class="bar"><div class="fill ${cls}" style="width:${Math.max(3,pct)}%"></div></div>
+  </div>`;
+}
+function goPlantInv(id){ S.plantId=id; S.selOrder=''; S.view='batch'; S.tab='materials'; render(); }
+const TRUCK_SM = `<svg viewBox="0 0 64 64" width="17" height="17" style="vertical-align:-3px">
+  <g stroke="#eafcf0" stroke-width="3.4" fill="rgba(255,255,255,.15)" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M9 22 Q22 14 34 19 Q40 25 37 33 Q33 40 21 40 Q11 38 8 30 Q7 25 9 22 Z"/>
+    <path d="M6 44 L58 44 L58 40 L44 40 L44 30 L52 30 L58 38"/>
+  </g>
+  <g fill="#0c3a1d" stroke="#eafcf0" stroke-width="3">
+    <circle cx="16" cy="47" r="5"/><circle cx="30" cy="47" r="5"/><circle cx="50" cy="47" r="5"/>
+  </g></svg>`;
+function renderHome(){
+  const DISP = { ontime:{cls:'ontime',k:'disp_ontime'}, late:{cls:'late',k:'disp_late'}, ahead:{cls:'ahead',k:'disp_ahead'} };
+  const tiles = Object.entries(S.plants).map(([id,p])=>{
+    const nOrd = S.orders.filter(o=>o.plant===id && o.status!=='done').length;
+    const d = DISP[p.disp] || DISP.ontime;
+    const totTrucks = p.fleet.inSvc + p.fleet.outSvc;
+    const todayOrders = S.orders.filter(o=>o.plant===id);
+    const ydSched = todayOrders.reduce((s,o)=>s+o.total,0);
+    const ydDisp  = todayOrders.reduce((s,o)=>s+o.delivered,0);
+    const ydPct   = ydSched>0 ? ydDisp/ydSched*100 : 0;
+    return `<div class="htile pw" role="button" onclick="goPlant('${id}')">
+      <div class="pwhead">
+        <span class="pwico">${FAC_SVG}</span>
+        <span class="pwname"><span class="hlabel">${t('plant')} ${p.num}</span></span>
+        <span class="dstat ${d.cls}" title="${t('dispatch_lbl')}">
+          <span class="ddot"></span>
+          <span class="dtxt"><span class="dlab">${t(d.k)}</span>${p.dispMin? `<span class="dmin">${p.disp==='ahead'?'−':'+'}${p.dispMin} min</span>`:''}</span>
+        </span>
+      </div>
+      <div class="wbar fin ydrow" title="${fmt(ydDisp,1)} / ${fmt(ydSched,1)} yd³">
+        <span class="wlbl">${t('w_disp')}</span>
+        <div class="bar"><div class="fill" style="width:${Math.max(3,ydPct)}%"></div></div>
+        <span class="famt">${fmt(ydDisp,0)}/${fmt(ydSched,0)} yd³</span>
+      </div>
+      <div class="pwbars">
+        ${wbar(t('w_sand'),  matPct(p,['b3','b4']), id)}
+        ${wbar(t('w_stone'), matPct(p,['b1','b2']), id)}
+        ${wbar(t('w_cement'),matPct(p,['s1','s2']), id)}
+        ${wbar(t('w_admix'), matPct(p,['a1','a2','a3']), id)}
+      </div>
+      <div class="pwrow2">
+        <span class="pwstat">${TRUCK_SM} ${t('w_trucks')} <b>${p.fleet.inSvc}/${totTrucks}</b></span>
+        <span class="pwstat otstat ${p.ot.length?'hasot':''}" title="${t('ot_lab')}"
+          ${p.ot.length? `onclick="event.stopPropagation();toggleOt('${id}')"`:''}>
+          ${ICO.clock(16)} OT <b>${p.ot.reduce((s,e)=>s+e.hrs,0).toFixed(1)}h</b></span>
+      </div>
+      <div class="pwrow2">
+        <span class="pwstat">${ICO.cal(16)} ${t('w_orders')} <b>${nOrd}</b></span>
+        <span class="pwstat">${ICO.person(16)} ${t('w_absent')} <b class="${p.absent>0?'abad':''}">${p.absent}</b></span>
+      </div>
+      ${(p.ot.length && S.otOpen[id])? `<div class="otdetails">
+        ${p.ot.map(e=>`<span class="otchip">${esc(e.name)} <b>+${e.hrs.toFixed(1)}h</b></span>`).join('')}
+      </div>`:''}
+      <div class="pwfoot">
+        <span class="pwstat">${ICO.cash(16)} ${t('w_cash')} <b>${money(p.sales.cash)}</b></span>
+        <span class="pwstat">${ICO.credit(16)} ${t('w_credit')} <b>${money(p.sales.credit)}</b></span>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('homeView').innerHTML = `
+    <div class="homewrap">
+      <div class="homegrid">
+        ${tiles}
+        <div class="htile pw admin" role="button" onclick="goAdmin()">
+          ${(()=>{ const F=S.finance; const mx=Math.max(F.ar,F.ap,F.tax); const net=F.ar-F.ap;
+          return `<div class="pwhead">
+            <span class="pwico">${ICO.shield(34)}</span>
+            <span class="pwname"><span class="hlabel">Admin</span></span>
+          </div>
+          <div class="fingrid">
+            <div class="fincell"><span class="fl">${t('f_ar_s')}</span><span class="fv">${moneyK(F.ar)}</span>
+              <span class="fbar"><i class="ok" style="width:${Math.max(6,F.ar/mx*100)}%"></i></span></div>
+            <div class="fincell"><span class="fl">${t('f_ap_s')}</span><span class="fv">${moneyK(F.ap)}</span>
+              <span class="fbar"><i class="wa" style="width:${Math.max(6,F.ap/mx*100)}%"></i></span></div>
+            <div class="fincell"><span class="fl">${t('f_tax_s')}</span><span class="fv">${moneyK(F.tax)}</span>
+              <span class="fbar"><i class="cr" style="width:${Math.max(6,F.tax/mx*100)}%"></i></span></div>
+          </div>
+          <div class="bankgroup">
+            ${F.banks.map(b=>`<div class="bankrow">
+              <span class="bico">${ICO.bank(16)}</span>
+              <span class="bname">${b.name} <span class="bacct">•••${b.last}</span></span>
+              <span class="bbal">${money(b.bal)}</span>
+            </div>`).join('')}
+            <div class="fingrid two">
+              ${(()=>{ const totB = F.banks.reduce((s,b)=>s+b.bal,0); const avail = totB - F.checksOut;
+              return `<div class="fincell" title="Bancos ${money(totB)} − cheques ${money(F.checksOut)}">
+                <span class="fl">${t('f_avail_s')}</span>
+                <span class="fv" style="font-size:15px">${money(avail)}</span>
+                <span class="fbar"><i class="ok" style="width:${Math.max(6,avail/totB*100)}%"></i></span>
+              </div>
+              <div class="fincell" title="Cheques emitidos sin cambiar">
+                <span class="fl">${t('f_checks_s')}</span>
+                <span class="fv" style="font-size:15px;color:#ffd677">${money(F.checksOut)}</span>
+                <span class="fbar"><i class="wa" style="width:${Math.max(6,F.checksOut/totB*100)}%"></i></span>
+              </div>`;})()}
+            </div>
+          </div>
+          <div class="secdiv"><span>Deudas</span></div>
+          <div class="fingrid two">
+            <div class="fincell click" title="Ver detalle de la cuenta" onclick="event.stopPropagation();showDebt('hacienda')">
+              <span class="fl">Hacienda <b style="color:#ffb3ab">· ${F.hacienda.days}d atraso</b></span>
+              <span class="fv" style="font-size:15px;color:#ffb3ab">${money(F.hacienda.bal)}</span>
+              <span class="fbar"><i class="cr" style="width:${Math.max(6,Math.min(100,F.hacienda.bal/F.ap*100))}%"></i></span>
+            </div>
+            <div class="fincell click" title="Ver detalle de la cuenta" onclick="event.stopPropagation();showDebt('argos')">
+              <span class="fl">Argos <b style="color:#ffd677">· ${F.argos.days}d atraso</b></span>
+              <span class="fv" style="font-size:15px;color:#ffd677">${money(F.argos.bal)}</span>
+              <span class="fbar"><i class="wa" style="width:${Math.max(6,Math.min(100,F.argos.bal/F.ap*100))}%"></i></span>
+            </div>
+          </div>
+          <div class="pwfoot">
+            <span class="pwstat" title="Costo real por yd³: materiales + planta + flota + labor + overhead — Sage ↔ batch, tiempo real">
+              <svg viewBox="0 0 64 64" width="19" height="19" style="flex:none">
+                <g fill="rgba(255,255,255,.14)" stroke="#eafcf0" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+                  <ellipse cx="30" cy="18" rx="17" ry="7"/>
+                  <path d="M13 18 L13 30 Q13 37 30 37 Q47 37 47 30 L47 18"/>
+                  <path d="M13 30 L13 42 Q13 49 30 49 Q47 49 47 42 L47 30"/>
+                </g>
+                <path d="M52 44 L52 56 M46.5 47 Q52 44 56 47 Q59 50 52 50 Q45 50 48 53 Q52 56 57.5 53" stroke="#e8ef3a" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+              </svg>
+              ${t('f_costyd')} <b>$${F.costYd.toFixed(2)}</b></span>
+            <span class="pwstat" title="Precio mínimo sugerido por yd³: costo ÷ (1 − margen mínimo 25%)">
+              <svg viewBox="0 0 64 64" width="19" height="19" style="flex:none">
+                <g fill="rgba(255,255,255,.14)" stroke="#eafcf0" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+                  <path d="M12 30 L30 12 Q33 9 37 10 L50 13 Q53 14 54 17 L57 30 Q58 34 55 37 L37 55 Q33 59 29 55 L12 38 Q8 34 12 30 Z"/>
+                </g>
+                <circle cx="44" cy="22" r="4" fill="#e8ef3a" stroke="none"/>
+                <path d="M22 36 L34 48" stroke="#e8ef3a" stroke-width="3.6" stroke-linecap="round"/>
+              </svg>
+              ${t('f_pricesug')} <b>$${(Math.ceil(F.costYd/(1-0.25)/0.5)*0.5).toFixed(2)}</b></span>
+          </div>`;})()}
+        </div>
+        ${(()=>{
+          const allTks = S.tickets;
+          const vars = allTks.flatMap(tk=>tk.lines.map(l=>Math.abs(l.varPct)));
+          const avgVar = vars.length? vars.reduce((a,b)=>a+b,0)/vars.length : 0.4;
+          const wcs = allTks.map(tk=>tk.wc);
+          const avgWc = wcs.length? wcs.reduce((a,b)=>a+b,0)/wcs.length : 0.52;
+          const outTol = allTks.filter(tk=>tk.lines.some(l=>Math.abs(l.varPct)>1.5)).length;
+          const ok = outTol===0 && avgVar<1.0;
+          const QC_SVG = `<svg viewBox="0 0 64 64" width="34" height="34" fill="none" stroke="#eafcf0" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M26 8 L38 8 M28 8 L28 22 L14 46 Q11 53 19 53 L45 53 Q53 53 50 46 L36 22 L36 8"/>
+            <path d="M20 40 L44 40" stroke-width="3.4"/>
+            <circle cx="27" cy="46" r="1.8" fill="#e8ef3a" stroke="none"/><circle cx="35" cy="44" r="1.5" fill="#e8ef3a" stroke="none"/><circle cx="31" cy="48.5" r="1.3" fill="#e8ef3a" stroke="none"/>
+          </svg>`;
+          return `<div class="htile pw" role="button" onclick="toast(t('phase_note'))">
+          <div class="pwhead">
+            <span class="pwico">${QC_SVG}</span>
+            <span class="pwname"><span class="hlabel">${t('d_qc')}</span></span>
+            ${(()=>{
+              let score = 100;
+              score += Math.max(-5, Math.min(5, (S.qc.str28-100)*0.5));
+              score -= avgVar*10;
+              [3000,4000,5000].forEach(d=>{ const r=S.qc.breaks[d]/d; if(r<1) score -= (1-r)*100*3; });
+              score -= S.qc.claims*2; score -= outTol*3;
+              score = Math.max(0, Math.min(100, Math.round(score)));
+              const g = score>=97?'A+':score>=93?'A':score>=90?'A−':score>=87?'B+':score>=83?'B':score>=80?'B−':score>=75?'C+':score>=70?'C':'D';
+              const col = score>=90?'#3ddc7a':score>=83?'#c6e829':score>=70?'#fab219':'#ff6b5e';
+              return `<span class="qgrade" style="border-color:${col}55" title="Nota de calidad ${score}/100 — resistencia 28d, variación, roturas vs F'c, reclamaciones y tolerancias">
+                <b style="color:${col};text-shadow:0 0 12px ${col}66">${g}</b>
+                <small>${score}/100</small></span>`;})()}
+          </div>
+          <div class="qcbars">
+            <div class="wbar qf" title="${S.qc.str28}% vs diseño"><span class="wlbl">${t('qc_str')}</span>
+              <div class="bar"><div class="fill" style="width:${Math.min(100,S.qc.str28)}%"></div></div>
+              <span class="famt">${S.qc.str28}%</span></div>
+            <div class="wbar qf" title="tolerancia 2%"><span class="wlbl">${t('qc_var')}</span>
+              <div class="bar"><div class="fill ${avgVar>1.5?'critical':avgVar>1?'warning':''}" style="width:${Math.max(4,Math.min(100,avgVar/2*100))}%"></div></div>
+              <span class="famt">${avgVar.toFixed(2)}%</span></div>
+            <div class="wbar qf" title="psi por lb de cemento"><span class="wlbl">${t('qc_eff')}</span>
+              <div class="bar"><div class="fill ${S.qc.eff<8?'warning':''}" style="width:${Math.max(4,Math.min(100,S.qc.eff/12*100))}%"></div></div>
+              <span class="famt">${S.qc.eff.toFixed(1)} psi/lb</span></div>
+            <div class="wbar qf" title="vs 3000 psi de diseño"><span class="wlbl">${t('qc_pump')}</span>
+              <div class="bar"><div class="fill ${S.qc.pump3000<3000?'critical':''}" style="width:${Math.max(4,Math.min(100,S.qc.pump3000/3000*90))}%"></div></div>
+              <span class="famt">${fmt(S.qc.pump3000,0)} psi</span></div>
+            <div class="wbar qf" title="objetivo ${S.qc.waterTarget} gal/yd³"><span class="wlbl">${t('qc_wd')}</span>
+              <div class="bar"><div class="fill ${S.qc.waterDemand>S.qc.waterTarget?'warning':''}" style="width:${Math.max(4,Math.min(100,S.qc.waterDemand/45*100))}%"></div></div>
+              <span class="famt">${S.qc.waterDemand} gal/yd³</span></div>
+          </div>
+          <div class="qcstats">
+            <span class="pwstat">${ICO.mega(16)} ${t('qc_claims')} <b class="${S.qc.claims>0?'abad':''}">${S.qc.claims}</b></span>
+            <span class="pwstat">${ICO.mixdoc(16)} ${t('qc_mixpend')} <b>${S.qc.mixPend}</b></span>
+          </div>
+          <div class="fingrid">
+            ${[3000,4000,5000].map(d=>{ const res=S.qc.breaks[d]; const r=res/d;
+              const cls = r>=1 ? 'ok' : (r>=0.97 ? 'wa' : 'cr');
+              return `<div class="fincell" title="${(r*100).toFixed(1)}% del diseño">
+                <span class="fl">${d}</span>
+                <span class="fv" style="font-size:14.5px;white-space:nowrap">${fmt(res,0)}<small style="font-size:9.5px;color:var(--muted)"> psi</small></span>
+                <span class="fbar mark"><i class="${cls}" style="width:${Math.max(8,Math.min(100,r*100-40))}%"></i><span class="ftick" title="F'c ${d} psi"></span></span>
+              </div>`;}).join('')}
+          </div>
+          ${(()=>{ const r = S.qc.pump3000/3000;
+            const adj = r>=1.06 ? -Math.round((r-1.03)*100) : (r<0.98 ? Math.round((1.0-r)*120)+8 : 0);
+            const aAdj = S.qc.waterDemand > S.qc.waterTarget ? S.qc.admixAdj : 0;
+            const rAdj = S.qc.retardAdj;
+            const fmtAdj = (v,u)=> (v>0?'+':v<0?'−':'')+Math.abs(v)+u;
+            return `<div class="pwfoot" style="gap:6px">
+              <span class="pwstat" style="flex:1;padding:6px 5px;font-size:11px" title="Ajuste sugerido de cemento — por resistencia vs F'c">Cemento
+                <b style="white-space:nowrap">${adj===0?'✓':fmtAdj(adj,' lb')}</b></span>
+              <span class="pwstat" style="flex:1;padding:6px 5px;font-size:11px" title="Ajuste sugerido de plastificante — demanda de agua">Plast
+                <b style="white-space:nowrap;${aAdj!==0?'color:#ffd677':''}">${aAdj===0?'✓':fmtAdj(aAdj,' oz')}</b></span>
+              <span class="pwstat" style="flex:1;padding:6px 5px;font-size:11px" title="Ajuste sugerido de retardante — tiempos de fraguado">Retard
+                <b style="white-space:nowrap;${rAdj!==0?'color:#ffd677':''}">${rAdj===0?'✓':fmtAdj(rAdj,' oz')}</b></span>
+            </div>`;})()}
+        </div>`;})()}
+        <div class="combar">
+          <div class="geo geoseg" id="geoLock"></div>
+          ${S.blacklist.length? `<span class="comdiv"></span>
+          <span class="blseg" role="button" onclick="goAdmin()">
+            <span class="bldot"></span><span class="bllab">${ICO.ban(15)} ${t('bl_short')}</span>
+            <span class="blsum"><b>${moneyK(blTotal())}</b> ${t('bl_overdue')}</span>
+            <span class="blchips">${S.blacklist.map(b=>`<span class="blchip">${esc(b.name)} <b>${moneyK(b.owed)}</b> · ${b.daysOver}d</span>`).join('')}</span>
+          </span>`:''}
+        </div>
+      </div>
+    </div>`;
+  renderGeo();
+}
+
+function renderAdmin(){
+  const allTks = S.tickets;
+  const m3 = allTks.reduce((s,tk)=>s+tk.qty,0);
+  const openAll = S.orders.filter(o=>o.status!=='done').length;
+  let lowsAll = 0;
+  Object.values(S.plants).forEach(p=>{ lowsAll += p.bins.filter(b=>b.stock/b.cap<0.22).length; });
+  const rows = Object.entries(S.plants).map(([id,p])=>{
+    const tks = allTks.filter(tk=>tk.plantId===id);
+    const pm3 = tks.reduce((s,tk)=>s+tk.qty,0);
+    const nOrd = S.orders.filter(o=>o.plant===id && o.status!=='done').length;
+    const lows = p.bins.filter(b=>b.stock/b.cap<0.22).length;
+    return `<tr>
+      <td><b>${t('plant')} ${p.num}</b></td>
+      <td class="num">${fmt(pm3,1)} yd³</td><td class="num">${tks.length}</td>
+      <td class="num">${nOrd}</td>
+      <td>${lows? `<span class="chip warn">⚠️ ${lows}</span>` : `<span class="chip good">● OK</span>`}</td>
+      <td><button class="btn sm" onclick="goPlant('${id}')">${t('open')} →</button></td></tr>`;
+  }).join('');
+  const admApps = [
+    {k:'adm_users', i:ICO.person(38)},{k:'adm_mixes', i:QC_APP},{k:'adm_clients', i:ICO.clients(40)},
+    {k:'adm_reports', i:ICO.chart(40)},{k:'adm_settings', i:ICO.gear(40)},
+  ];
+  document.getElementById('adminView').innerHTML = `
+    <div class="modbar">
+      <button class="btn" onclick="goHome()">←</button>
+      <h2 style="margin:0">🛡️ ${t('admin_title')} — ${t('all_plants')}</h2>
+    </div>
+    <div class="dashsec"><div class="dashtitle">${t('company_today')}</div>
+      <div class="kpigrid">
+        <div class="kpi"><span class="kpiico">💵</span><div class="kpiv">${moneyK(S.finance.ar)}</div><div class="kpil">${t('f_ar')}</div></div>
+        <div class="kpi"><span class="kpiico">📤</span><div class="kpiv">${moneyK(S.finance.ap)}</div><div class="kpil">${t('f_ap')}</div></div>
+        <div class="kpi"><span class="kpiico">🏛️</span><div class="kpiv">${moneyK(S.finance.tax)}</div><div class="kpil">${t('f_tax')}</div></div>
+        <div class="kpi"><span class="kpiico">🏦</span><div class="kpiv">${moneyK(S.finance.banks.reduce((s,b)=>s+b.bal,0))}</div><div class="kpil">${t('f_banks')}</div></div>
+        <div class="kpi"><span class="kpiico">🧱</span><div class="kpiv">${fmt(m3,1)}</div><div class="kpil">${t('k_m3')}</div></div>
+        <div class="kpi"><span class="kpiico">🚚</span><div class="kpiv">${allTks.length}</div><div class="kpil">${t('k_loads')}</div></div>
+        <div class="kpi"><span class="kpiico">🗓️</span><div class="kpiv">${openAll}</div><div class="kpil">${t('k_orders')}</div></div>
+        <div class="kpi"><span class="kpiico">📦</span><div class="kpiv">${lowsAll}</div><div class="kpil">${t('k_crit')}</div></div>
+      </div></div>
+    <div class="dashsec"><div class="dashtitle">🚫 ${t('bl_title')}</div>
+      <div class="card">${S.blacklist.length? `<table class="tbl wide"><thead><tr>
+        <th>${t('customer')}</th><th>${t('bl_debt')}</th><th>${t('bl_days')}</th><th>${t('bl_terms')}</th><th>${t('status')}</th><th></th>
+      </tr></thead><tbody>
+        ${S.blacklist.map((b,ix)=>`<tr>
+          <td><b>${esc(b.name)}</b></td>
+          <td class="num" style="color:#ffb3ab;font-weight:700">${money(b.owed)}</td>
+          <td class="num">${b.daysOver}</td><td>${b.terms}</td>
+          <td><span class="chip crit">🔒 ${t('bl_held')}</span></td>
+          <td><button class="btn sm" onclick="blRelease(${ix})">${t('bl_release')}</button></td></tr>`).join('')}
+      </tbody></table>` : `<div class="mutetext">✓ ${t('bl_none')}</div>`}</div></div>
+    <div class="dashsec"><div class="dashtitle">${t('per_plant')}</div>
+      <div class="card"><table class="tbl wide"><thead><tr>
+        <th>${t('plant')}</th><th>${t('k_m3')}</th><th>${t('k_loads')}</th><th>${t('k_orders')}</th><th>${t('tab_materials')}</th><th></th>
+      </tr></thead><tbody>${rows}</tbody></table></div></div>
+    <div class="dashsec"><div class="dashtitle">${t('admin_title')}</div>
+      <div class="appgrid">${admApps.map(a=>`
+        <button class="app off" onclick="toast(t('phase_note'))">
+          <span class="appicon">${a.i}</span><span class="applabel">${t(a.k)}</span>
+        </button>`).join('')}</div></div>`;
+}
+
+function renderTabsNav(){
+  const tabs = ['panel','orders','mixes','materials','tickets','reports','audit'];
+  document.getElementById('tabsNav').innerHTML = tabs.map(k=>
+    `<button class="tab ${S.tab===k?'sel':''}" onclick="setTab('${k}')">${t('tab_'+k)}</button>`).join('');
+}
+function setTab(k){ S.tab=k; renderTabsNav(); renderTab(); }
+
+function statusMeta(){
+  const B=S.batch;
+  if(!B) return {k:'st_idle', cls:'mut'};
+  return ({ weighing:{k:'st_weighing',cls:'run'}, held:{k:'st_held',cls:'warn'},
+    alarm:{k:'st_alarm',cls:'crit'}, ready:{k:'st_ready',cls:'good'},
+    discharging:{k:'st_discharging',cls:'run'}, done:{k:'st_done',cls:'good'},
+    aborted:{k:'st_aborted',cls:'crit'} })[B.phase] || {k:'st_idle',cls:'mut'};
+}
+
+function renderPanel(){
+  const B = S.batch;
+  const openOrders = S.orders.filter(o=>o.plant===S.plantId && o.status!=='done');
+  const setupDisabled = B && !['done','aborted'].includes(B.phase);
+  const html = `
+  <div class="panel-grid">
+    <div class="card">
+      <h3>${t('load_setup')}</h3>
+      <label>${t('order')}</label>
+      <select id="orderSel" ${setupDisabled?'disabled':''} onchange="S.selOrder=this.value;renderTab()">
+        <option value="">${t('manual_mode')}</option>
+        ${openOrders.map(o=> isBlacklisted(o.customer)
+          ? `<option value="" disabled>🔒 ${esc(o.customer)} — ${t('bl_held')}</option>`
+          : `<option value="${o.id}" ${o.id===S.selOrder?'selected':''}>${esc(o.customer)} · ${mix(o.mixId).name} · ${o.delivered}/${o.total} yd³</option>`).join('')}
+      </select>
+      <div id="manualRow" ${S.selOrder?'hidden':''}>
+        <label>${t('mix')}</label>
+        <select id="mixSel" ${setupDisabled?'disabled':''}>${S.mixes.map(m=>`<option value="${m.id}">${m.name} (${m.slump})</option>`).join('')}</select>
+        <label>${t('qty')}</label>
+        <input id="qtyInp" type="number" min="0.5" max="12" step="0.5" value="8" ${setupDisabled?'disabled':''}>
+        <label>${t('truck')} / ${t('driver')}</label>
+        <div class="row2">
+          <input id="truckInp" value="CM-04" ${setupDisabled?'disabled':''}>
+          <input id="driverInp" value="J. Rivera" ${setupDisabled?'disabled':''}>
+        </div>
+      </div>
+      <div class="btnrow">
+        ${!setupDisabled ? `<button class="btn primary" onclick="startBatch()">${t('start_batch')}</button>` : ''}
+        ${B && (B.phase==='weighing') ? `<button class="btn" onclick="holdBatch()">${t('hold')}</button>`:''}
+        ${B && (B.phase==='held'||B.phase==='alarm') ? `<button class="btn primary" onclick="holdBatch()">${t('resume')}</button>`:''}
+        ${B && B.phase==='ready' ? `<button class="btn primary" onclick="dischargeBatch()">${t('discharge')}</button>`:''}
+        ${B && ['weighing','held','alarm','ready'].includes(B.phase) ? `<button class="btn danger" onclick="abortBatch()">${t('abort')}</button>`:''}
+      </div>
+      <div class="btnrow">
+        ${B && B.phase==='weighing' ? `<button class="btn sm" onclick="toggleWater()">${B.waterHeld?t('water_release'):t('water_hold')}</button>
+        <button class="btn sm warn" onclick="S.batch.simFail=true">${t('admix_fail_btn')}</button>`:''}
+      </div>
+      <div class="statusbig ${statusMeta().cls}" id="phaseBanner">${t(statusMeta().k)}</div>
+      ${B && B.phase==='discharging' ? `<div class="note">${t('freewheel')}</div>`:''}
+    </div>
+
+    <div class="card">
+      <h3>${t('agg_scale')} <span class="scaleval" id="aggScaleVal">0 kg</span></h3>
+      <div id="aggRows">${B? B.items.filter(i=>i.kind==='agg').map(i=>ingRow(i)).join(''):emptyRows()}</div>
+      <h3 style="margin-top:14px">${t('cem_scale')} <span class="scaleval" id="cemScaleVal">0 kg</span></h3>
+      <div id="cemRows">${B? B.items.filter(i=>i.kind==='cem').map(i=>ingRow(i)).join(''):emptyRows()}</div>
+      <div class="split">
+        <div><h4>${t('water_meters')}</h4><div id="watRows">${B? B.items.filter(i=>i.kind==='wat').map(i=>ingRow(i,'L')).join(''):''}</div></div>
+        <div><h4>${t('admix_meters')}</h4><div id="admRows">${B? B.items.filter(i=>i.kind==='adm').map(i=>ingRow(i,'L')).join(''):''}</div></div>
+      </div>
+      ${B ? `<div class="dischargeWrap" id="dischargeWrap" ${B.phase==='discharging'||B.phase==='done'?'':'hidden'}>
+        <label>${t('discharge').replace('⬇ ','')} — ${esc(B.truck)}</label>
+        <div class="bar big"><div class="fill" id="dischargeFill" style="width:${B.discharge}%"></div></div>
+      </div>`:''}
+    </div>
+
+    <div class="card">
+      <h3>${t('moisture_comp')}
+        <button class="btn sm ${S.probeAuto?'':'warn'}" onclick="toggleProbe()">${S.probeAuto?t('probe_on'):t('probe_off')}</button>
+      </h3>
+      ${moistureTable()}
+      <div id="alarmCard"><h3 style="margin-top:14px">${t('alarms')}</h3><div id="alarmList"></div></div>
+    </div>
+  </div>`;
+  document.getElementById('tabBody').innerHTML = html;
+  renderAlarms(); updatePanelLive();
+}
+
+function emptyRows(){ return `<div class="mutetext">${t('st_idle')}</div>`; }
+function ingRow(i, unit){
+  unit = unit || 'kg';
+  const pct = Math.min(100, i.target>0 ? i.done/i.target*100 : 0);
+  return `<div class="ingrow" id="row_${i.id}">
+    <span class="ilabel">${esc(i.name)}</span>
+    <div class="bar"><div class="fill" id="fill_${i.id}" style="width:${pct}%"></div></div>
+    <span class="inum" id="num_${i.id}">${fmt(i.done,0)} / ${fmt(i.target,0)} ${unit}</span>
+  </div>`;
+}
+function moistureTable(){
+  const B=S.batch;
+  const aggs = plant().bins.filter(b=>b.kind==='agg');
+  const rows = aggs.map(b=>{
+    const it = B ? B.items.find(i=>i.id===b.id) : null;
+    return `<tr><td>${esc(b.name)}</td>
+      <td><input class="minp" type="number" step="0.1" min="0" max="12" value="${b.moisture.toFixed(1)}"
+        onchange="setMoist('${b.id}',this.value)" ${S.probeAuto?'disabled':''}>%</td>
+      <td class="num">${it?fmt(it.ssd,0)+' kg':'—'}</td>
+      <td class="num">${it?fmt(it.target,0)+' kg':'—'}</td>
+      <td class="num">${it?fmt(it.free,0)+' L':'—'}</td></tr>`;
+  }).join('');
+  const wnote = B ? `<div class="note">${t('water_adj')}: <b>${fmt(B.waterAdj,0)} L</b>
+     <span class="mutetext">(${fmt(B.waterSSD,0)} − ${fmt(B.freeWaterTotal,0)} ${t('water_reduced')})</span> ·
+     ${t('wc_ratio')}: <b>${(B.waterSSD/ (mix(B.mixId).rec.cem*B.qty)).toFixed(2)}</b></div>` : '';
+  return `<div style="overflow-x:auto"><table class="tbl compact"><thead><tr><th></th><th>${t('moisture')}</th><th>${t('ssd_target')}</th><th>${t('wet_target')}</th><th>${t('free_water')}</th></tr></thead><tbody>${rows}</tbody></table></div>${wnote}`;
+}
+function setMoist(id, v){ const b=bin(id); b.moisture=Math.max(0,Math.min(12,parseFloat(v)||0)); audit('a_probe', `${b.name}: ${b.moisture}%`); if(S.tab==='panel') renderTab(); }
+function toggleProbe(){ S.probeAuto=!S.probeAuto; audit('a_probe', S.probeAuto?'AUTO':'MANUAL'); renderTab(); }
+
+function renderAlarms(){
+  const el = document.getElementById('alarmList'); if(!el) return;
+  el.innerHTML = S.alarms.length ? S.alarms.slice(0,6).map(a=>
+    `<div class="alarm ${a.level}"><span class="aicon">${a.level==='critical'?'⛔':a.level==='warning'?'⚠️':'✅'}</span>
+     <span>${esc(a.msg)}</span><span class="atime">${a.time}</span></div>`).join('')
+   : `<div class="mutetext">${t('no_alarms')}</div>`;
+}
+
+function updatePanelLive(){
+  const B=S.batch; if(!B) return;
+  let aggSum=0, cemSum=0;
+  B.items.forEach(i=>{
+    if(i.kind==='agg') aggSum+=i.done;
+    if(i.kind==='cem') cemSum+=i.done;
+    const f=document.getElementById('fill_'+i.id), n=document.getElementById('num_'+i.id);
+    if(f) f.style.width = Math.min(100, i.target>0?i.done/i.target*100:0)+'%';
+    if(n) n.textContent = `${fmt(i.done,0)} / ${fmt(i.target,0)} ${i.kind==='wat'||i.kind==='adm'?'L':'kg'}`;
+  });
+  const a=document.getElementById('aggScaleVal'); if(a) a.textContent = fmt(aggSum,0)+' kg';
+  const c=document.getElementById('cemScaleVal'); if(c) c.textContent = fmt(cemSum,0)+' kg';
+  const d=document.getElementById('dischargeFill'); if(d) d.style.width = B.discharge+'%';
+  const dw=document.getElementById('dischargeWrap'); if(dw) dw.hidden = !(B.phase==='discharging'||B.phase==='done');
+}
+function renderPanelStatus(){ if(S.tab==='panel') renderPanel(); }
+
+/* ---- orders ---- */
+function renderOrders(){
+  const rows = S.orders.filter(o=>o.plant===S.plantId).map(o=>{
+    const bl = isBlacklisted(o.customer);
+    const st = bl?['bl_held','crit']:o.status==='done'?['o_done','good']:o.status==='batching'?['o_batching','run']:['o_pending','warn'];
+    return `<tr><td>${esc(o.customer)}${bl?' 🔒':''}<div class="mutetext">${esc(o.job)}</div></td>
+      <td>${mix(o.mixId).name}</td><td class="num">${o.delivered} / ${o.total} yd³</td>
+      <td>${esc(o.truck)}</td><td><span class="chip ${st[1]}">${bl?'🔒 ':''}${t(st[0])}</span></td>
+      <td>${(!bl && o.status!=='done')?`<button class="btn sm" onclick="sendToPanel('${o.id}')">${t('to_panel')}</button>`:''}</td></tr>`;
+  }).join('');
+  document.getElementById('tabBody').innerHTML = `<div class="card"><h3>${t('orders_today')} — ${esc(pname())}</h3>
+    <table class="tbl wide"><thead><tr><th>${t('customer')} / ${t('job')}</th><th>${t('mix')}</th><th>${t('loads')}</th><th>${t('truck')}</th><th>${t('status')}</th><th></th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="6" class="mutetext">${t('none_yet')}</td></tr>`}</tbody></table></div>`;
+}
+function sendToPanel(id){ S.selOrder=id; setTab('panel'); }
+
+/* ---- mixes ---- */
+function renderMixes(){
+  const cols = [['b1','Grava 3/4'],['b2','Grava 3/8'],['b3','Arena nat.'],['b4','Arena man.'],['cem','Cemento'],['water','Agua (L)'],['a1','Plastif. (L)'],['a2','Retard. (L)'],['a3','Aceler. (L)']];
+  const rows = S.mixes.map(m=>{
+    if(S.editingMix===m.id){
+      return `<tr class="editing"><td><input class="minp wide" id="mx_name" value="${esc(m.name)}"></td>
+        ${cols.map(c=>`<td><input class="minp" id="mx_${c[0]}" type="number" step="0.1" value="${m.rec[c[0]]||0}"></td>`).join('')}
+        <td><button class="btn sm primary" onclick="saveMix('${m.id}')">${t('save')}</button>
+            <button class="btn sm" onclick="S.editingMix=null;renderTab()">${t('cancel')}</button></td></tr>`;
+    }
+    return `<tr><td><b>${esc(m.name)}</b><div class="mutetext">${m.strength} · ${m.slump}</div></td>
+      ${cols.map(c=>`<td class="num">${m.rec[c[0]]||0}</td>`).join('')}
+      <td><button class="btn sm" onclick="S.editingMix='${m.id}';renderTab()">${t('edit')}</button></td></tr>`;
+  }).join('');
+  document.getElementById('tabBody').innerHTML = `<div class="card"><h3>${t('mixes_title')}
+      <button class="btn sm" onclick="addMix()">${t('add_mix')}</button></h3>
+    <table class="tbl wide"><thead><tr><th>${t('mix')}</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
+}
+function saveMix(id){
+  const m = mix(id);
+  m.name = document.getElementById('mx_name').value||m.name;
+  ['b1','b2','b3','b4','cem','water','a1','a2','a3'].forEach(k=>{
+    m.rec[k] = parseFloat(document.getElementById('mx_'+k).value)||0;
+  });
+  S.editingMix=null; audit('a_mix', m.name); renderTab(); toast(t('a_mix')+': '+m.name);
+}
+function addMix(){
+  const id = 'm'+(S.mixes.length+1)+'_'+Math.floor(Math.random()*999);
+  S.mixes.push({ id, name:'Nueva mezcla', strength:'—', slump:'—', rec:{b1:536,b2:191,b3:612,b4:0,cem:245,water:134,a1:1.1,a2:0.5,a3:0} });
+  S.editingMix=id; renderTab();
+}
+
+/* ---- materials ---- */
+function renderMaterials(){
+  const kinds = [['agg','t'],['cem','t'],['wat','l'],['adm','l']];
+  const cards = plant().bins.map(b=>{
+    const p = b.stock/b.cap;
+    const lvl = p<0.12?['critical','⛔ '+t('critical')]:p<0.22?['warning','⚠️ '+t('low')]:['good','● '+t('ok')];
+    const unit = (b.kind==='agg'||b.kind==='cem')?t('t'):t('l');
+    return `<div class="matcard">
+      <div class="mathead"><b>${esc(b.name)}</b><span class="chip ${lvl[0]==='good'?'good':lvl[0]==='warning'?'warn':'crit'}">${lvl[1]}</span></div>
+      <div class="bar"><div class="fill ${lvl[0]}" style="width:${Math.max(2,p*100)}%"></div></div>
+      <div class="matnums">${fmt(b.stock, b.kind==='adm'?0:1)} / ${fmt(b.cap,0)} ${unit}</div>
+      ${b.kind==='agg'?`<div class="mutetext">${t('moisture')}: ${b.moisture.toFixed(1)}%</div>`:''}
+      <button class="btn sm" onclick="receive('${b.id}')">${t('receive')}</button>
+    </div>`;
+  }).join('');
+  document.getElementById('tabBody').innerHTML = `<div class="card"><h3>${t('materials_title')} — ${esc(pname())}</h3>
+    <div class="matgrid">${cards}</div></div>`;
+}
+function receive(id){
+  const b = bin(id);
+  const add = (b.kind==='agg'||b.kind==='cem') ? Math.min(b.cap-b.stock, 30) : Math.min(b.cap-b.stock, b.cap*0.4);
+  b.stock += add; audit('a_stock', `${b.name} +${fmt(add,0)}`); renderTab(); toast(`${t('a_stock')}: ${b.name}`);
+}
+
+/* ---- tickets ---- */
+function renderTickets(){
+  const rows = S.tickets.map((tk,ix)=>`<tr><td class="num"><b>#${tk.num}</b></td><td>${tk.time}</td>
+    <td>${esc(tk.customer)}<div class="mutetext">${esc(tk.job)}</div></td>
+    <td>${tk.mixName}</td><td class="num">${tk.qty} yd³</td><td>${esc(tk.truck)}</td>
+    <td class="num">${tk.wc.toFixed(2)}</td>
+    <td><button class="btn sm" onclick="showTicket(${ix})">${t('view')}</button></td></tr>`).join('');
+  document.getElementById('tabBody').innerHTML = `<div class="card"><h3>${t('tickets_title')}
+     <button class="btn sm" onclick="exportCSV()">${t('csv')}</button></h3>
+    <table class="tbl wide"><thead><tr><th>#</th><th>${t('time')}</th><th>${t('customer')}</th><th>${t('mix')}</th><th>${t('qty').split(' ')[0]}</th><th>${t('truck')}</th><th>${t('wc_ratio')}</th><th></th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="8" class="mutetext">${t('none_yet')}</td></tr>`}</tbody></table></div>`;
+}
+function showTicket(ix){
+  const tk = S.tickets[ix];
+  const lines = tk.lines.map(l=>`<tr><td>${esc(l.name)}</td>
+    <td class="num">${fmt(l.target,l.kind==='adm'?1:0)}</td>
+    <td class="num">${fmt(l.actual,l.kind==='adm'?1:0)}</td>
+    <td class="num ${Math.abs(l.varPct)>1.5?'vbad':'vok'}">${l.varPct>=0?'+':''}${l.varPct.toFixed(2)}%</td></tr>`).join('');
+  document.getElementById('modalBody').innerHTML = `
+    <div class="tk">
+      <div class="tkhead"><div><b style="font-size:18px">TERRASSA CONCRETE</b><div class="mutetext">${t('ticket')}</div></div>
+        <div style="text-align:right"><b>#${tk.num}</b><div class="mutetext">${tk.dateISO} ${tk.time}</div></div></div>
+      <div class="tkgrid">
+        <div><span>${t('plant')}</span><b>${esc(tk.plant)}</b></div>
+        <div><span>${t('truck')} / ${t('driver')}</span><b>${esc(tk.truck)} · ${esc(tk.driver)}</b></div>
+        <div><span>${t('customer')}</span><b>${esc(tk.customer)}</b></div>
+        <div><span>${t('job')}</span><b>${esc(tk.job)}</b></div>
+        <div><span>${t('mix')}</span><b>${tk.mixName}</b></div>
+        <div><span>${t('qty')}</span><b>${tk.qty} yd³</b></div>
+        <div><span>${t('wc_ratio')}</span><b>${tk.wc.toFixed(2)}</b></div>
+        <div><span>${t('moisture')}</span><b>${tk.moistures.map(m=>m.m.toFixed(1)+'%').join(' · ')}</b></div>
+      </div>
+      <table class="tbl"><thead><tr><th>${t('material_col')}</th><th>${t('target')}</th><th>${t('actual')}</th><th>${t('variance')}</th></tr></thead>
+      <tbody>${lines}</tbody></table>
+      <div class="btnrow" style="margin-top:12px">
+        <button class="btn" onclick="window.print()">${t('print')}</button>
+        <button class="btn" onclick="closeModal()">${t('close')}</button>
+      </div>
+    </div>`;
+  document.getElementById('modal').classList.add('show');
+}
+function showDebt(key){
+  const acc = S.finance[key];
+  const name = key==='hacienda' ? 'Hacienda — Depto. de Hacienda PR' : 'Argos — Cementera';
+  const icon = key==='hacienda' ? ICO.bank(22) : ICO.cash(22);
+  const rows = acc.rows.map(r=>`<tr>
+    <td class="num">${r.d}</td><td>${esc(r.ref)}</td>
+    <td class="num" style="color:${r.amt<0?'#8affbc':'#ffb3ab'}">${r.amt<0?'−':'+'}${money(Math.abs(r.amt))}</td>
+    <td class="num"><b>${money(r.bal)}</b></td></tr>`).join('');
+  document.getElementById('modalBody').innerHTML = `
+    <div class="tkhead"><div style="display:flex;align-items:center;gap:10px">${icon}
+      <div><b style="font-size:16px">${name}</b><div class="mutetext">${acc.terms}</div></div></div>
+      <div style="text-align:right"><b style="font-size:18px;color:#ffd677">${money(acc.bal)}</b>
+      <div class="mutetext" style="color:#ffb3ab">⏰ ${acc.days} días de atraso</div></div></div>
+    <table class="tbl"><thead><tr><th>Fecha</th><th>Referencia</th><th>Cargo/Abono</th><th>Balance</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+    <div class="btnrow" style="margin-top:12px">
+      <button class="btn primary" onclick="toast(t('phase_note'))">💳 Registrar pago</button>
+      <button class="btn" onclick="closeModal()">${t('close')}</button>
+    </div>`;
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal(){ document.getElementById('modal').classList.remove('show'); }
+function exportCSV(){
+  const head = 'ticket,date,time,plant,customer,job,mix,m3,truck,driver,wc_ratio\n';
+  const body = S.tickets.map(tk=>[tk.num,tk.dateISO,tk.time,tk.plant,`"${tk.customer}"`,`"${tk.job}"`,tk.mixName,tk.qty,tk.truck,`"${tk.driver}"`,tk.wc.toFixed(3)].join(',')).join('\n');
+  const blob = new Blob([head+body],{type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download='terrasa_tickets.csv'; a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ---- reports ---- */
+function renderReports(){
+  const tks = S.tickets.filter(tk=>tk.plantId===S.plantId);
+  const totalM3 = tks.reduce((s,tk)=>s+tk.qty,0);
+  const allVars = tks.flatMap(tk=>tk.lines.map(l=>Math.abs(l.varPct)));
+  const avgVar = allVars.length? allVars.reduce((a,b)=>a+b,0)/allVars.length : 0;
+  const byMix = {};
+  tks.forEach(tk=>{ byMix[tk.mixName]=(byMix[tk.mixName]||0)+tk.qty; });
+  const maxV = Math.max(1,...Object.values(byMix));
+  const bars = Object.entries(byMix).map(([name,v])=>`
+    <div class="chartrow"><span class="clabel">${esc(name)}</span>
+      <div class="ctrack"><div class="cbar" style="width:${v/maxV*100}%"></div></div>
+      <span class="cval">${fmt(v,1)}</span></div>`).join('');
+  const cons = {};
+  tks.forEach(tk=>tk.lines.forEach(l=>{
+    if(!cons[l.name]) cons[l.name]={v:0,kind:l.kind};
+    cons[l.name].v += l.actual;
+  }));
+  const consRows = Object.entries(cons).map(([n,o])=>{
+    const isW = o.kind==='wat'||o.kind==='adm';
+    return `<tr><td>${esc(n)}</td><td class="num">${isW? fmt(o.v,0)+' L' : fmt(o.v/1000,2)+' '+t('t')}</td></tr>`;
+  }).join('');
+  document.getElementById('tabBody').innerHTML = `
+    <div class="statrow">
+      <div class="stat"><div class="statv">${fmt(totalM3,1)}</div><div class="statl">${t('total_m3')}</div></div>
+      <div class="stat"><div class="statv">${tks.length}</div><div class="statl">${t('loads_n')}</div></div>
+      <div class="stat"><div class="statv">${avgVar.toFixed(2)}%</div><div class="statl">${t('avg_var')}</div></div>
+    </div>
+    <div class="panel-grid two">
+      <div class="card"><h3>${t('by_mix')}</h3>${bars || `<div class="mutetext">${t('none_yet')}</div>`}</div>
+      <div class="card"><h3>${t('consumed')}</h3>
+        <table class="tbl"><tbody>${consRows || `<tr><td class="mutetext">${t('none_yet')}</td></tr>`}</tbody></table></div>
+    </div>`;
+}
+
+/* ---- audit ---- */
+function renderAudit(){
+  const rows = S.audit.map(a=>`<tr><td class="num">${a.time}</td><td>${esc(a.user)}</td>
+    <td>${t(a.key)}${a.detail?` — <span class="mutetext">${esc(a.detail)}</span>`:''}</td></tr>`).join('');
+  document.getElementById('tabBody').innerHTML = `<div class="card"><h3>${t('audit_title')}</h3>
+    <table class="tbl wide"><thead><tr><th>${t('time')}</th><th>${t('user')}</th><th>${t('action')}</th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="3" class="mutetext">${t('none_yet')}</td></tr>`}</tbody></table></div>`;
+}
+
+/* ---------- top-level render ---------- */
+function renderTab(){
+  ({ panel:renderPanel, orders:renderOrders, mixes:renderMixes, materials:renderMaterials,
+     tickets:renderTickets, reports:renderReports, audit:renderAudit })[S.tab]();
+}
+function render(){
+  renderHeader();
+  document.getElementById('homeView').hidden = S.view!=='home';
+  document.getElementById('adminView').hidden = S.view!=='admin';
+  document.getElementById('menuView').hidden = S.view!=='menu';
+  document.getElementById('batchView').hidden = S.view!=='batch';
+  document.getElementById('plantSel').style.display = (S.view==='home'||S.view==='admin') ? 'none' : '';
+  if(S.view==='home'){ renderHome(); requestAnimationFrame(fitHome); }
+  else if(S.view==='admin') renderAdmin();
+  else if(S.view==='menu') renderMenu();
+  else { document.getElementById('backBtn').textContent=t('back');
+         document.getElementById('modTitle').textContent=t('mod_batch');
+         renderTabsNav(); renderTab(); }
+}
+function switchPlant(id){ S.plantId=id; S.selOrder=''; S.view='menu'; audit('a_plant', pname()); render(); toast(`${t('plant')} ${plant().num} — ${t('menu_title')}`); }
+function switchLang(){ S.lang = S.lang==='es'?'en':'es'; audit('a_lang', S.lang.toUpperCase()); render(); }
+
+
+/* icon library — batching-plant line style */
+const _ig = 'fill="rgba(255,255,255,.14)" stroke="#eafcf0" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"';
+const ICO = {
+  cal:(w)=>`<svg viewBox="0 0 64 64" width="${w}" height="${w}" style="flex:none"><g ${_ig}>
+    <rect x="10" y="14" width="44" height="40" rx="6"/><path d="M10 27 L54 27"/><path d="M22 8 L22 18 M42 8 L42 18"/></g>
+    <circle cx="24" cy="38" r="3.4" fill="#e8ef3a" stroke="none"/><circle cx="36" cy="38" r="3.4" fill="rgba(255,255,255,.5)" stroke="none"/><circle cx="24" cy="47" r="3.4" fill="rgba(255,255,255,.5)" stroke="none"/></svg>`,
+  person:(w)=>`<svg viewBox="0 0 64 64" width="${w}" height="${w}" style="flex:none"><g ${_ig}>
+    <circle cx="32" cy="20" r="11"/><path d="M12 54 Q12 36 32 36 Q52 36 52 54 Z"/></g></svg>`,
+  clock:(w)=>`<svg viewBox="0 0 64 64" width="${w}" height="${w}" style="flex:none"><g ${_ig}><circle cx="32" cy="34" r="22"/><path d="M24 8 L40 8"/></g>
+    <path d="M32 34 L32 22 M32 34 L41 40" stroke="#e8ef3a" stroke-width="4.4" fill="none" stroke-linecap="round"/></svg>`,
+  cash:(w)=>`<svg viewBox="0 0 64 64" width="${w}" height="${w}" style="flex:none"><g ${_ig}>
+    <rect x="6" y="18" width="52" height="30" rx="5"/><circle cx="32" cy="33" r="8"/></g>
+    <path d="M14 25 L14 26 M50 40 L50 41" stroke="#e8ef3a" stroke-width="4.4" stroke-linecap="round"/></svg>`,
+  credit:(w)=>`<svg viewBox="0 0 64 64" width="${w}" height="${w}" style="flex:none"><g ${_ig}>
+    <rect x="6" y="16" width="52" height="34" rx="6"/><path d="M6 26 L58 26"/></g>
+    <path d="M13 41 L28 41" stroke="#e8ef3a" stroke-width="4.4" stroke-linecap="round"/></svg>`,
+  shield:(w)=>`<svg viewBox="0 0 64 64" width="${w}" height="${w}" style="flex:none"><g ${_ig}>
+    <path d="M32 6 L54 14 L54 32 Q54 50 32 58 Q10 50 10 32 L10 14 Z"/></g>
+    <path d="M23 32 L30 39 L42 25" stroke="#e8ef3a" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  bank:(w)=>`<svg viewBox="0 0 64 64" width="${w}" height="${w}" style="flex:none"><g ${_ig}>
+    <path d="M8 24 L32 8 L56 24 Z"/><path d="M14 30 L14 46 M26 30 L26 46 M38 30 L38 46 M50 30 L50 46"/><path d="M8 52 L56 52"/></g>
+    <circle cx="32" cy="17" r="3" fill="#e8ef3a" stroke="none"/></svg>`,
+  mega:(w)=>`<svg viewBox="0 0 64 64" width="${w}" height="${w}" style="flex:none"><g ${_ig}>
+    <path d="M10 26 L34 14 L34 46 L10 34 Z"/><path d="M14 36 L16 48 Q17 52 22 51 L24 50 L21 37"/></g>
+    <path d="M42 22 Q48 30 42 38 M48 16 Q58 30 48 44" stroke="#e8ef3a" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
+  mixdoc:(w)=>`<svg viewBox="0 0 64 64" width="${w}" height="${w}" style="flex:none"><g ${_ig}>
+    <path d="M14 8 L40 8 L52 20 L52 56 L14 56 Z"/><path d="M40 8 L40 20 L52 20"/><path d="M22 32 L44 32 M22 41 L44 41"/></g>
+    <path d="M22 23 L33 23" stroke="#e8ef3a" stroke-width="4.2" stroke-linecap="round"/></svg>`,
+  gear:(w)=>`<svg viewBox="0 0 64 64" width="${w}" height="${w}" style="flex:none"><g ${_ig}>
+    <path d="M32 10 L36 16 L43 14 L45 21 L52 23 L50 30 L55 35 L50 40 L52 47 L45 49 L43 56 L36 54 L32 60 L28 54 L21 56 L19 49 L12 47 L14 40 L9 35 L14 30 L12 23 L19 21 L21 14 L28 16 Z"/></g>
+    <circle cx="32" cy="35" r="8" fill="none" stroke="#e8ef3a" stroke-width="4.4"/></svg>`,
+  ban:(w)=>`<svg viewBox="0 0 64 64" width="${w}" height="${w}" style="flex:none">
+    <circle cx="32" cy="32" r="24" fill="rgba(255,107,94,.12)" stroke="#ffb3ab" stroke-width="4.6"/>
+    <path d="M15 15 L49 49" stroke="#ffb3ab" stroke-width="4.6" stroke-linecap="round"/></svg>`,
+  clients:(w)=>`<svg viewBox="0 0 64 64" width="${w}" height="${w}" style="flex:none"><g ${_ig}>
+    <circle cx="24" cy="22" r="10"/><path d="M6 52 Q6 36 24 36 Q42 36 42 52 Z"/>
+    <circle cx="45" cy="24" r="8"/><path d="M46 34 Q58 36 58 50 L48 50"/></g></svg>`,
+  chart:(w)=>`<svg viewBox="0 0 64 64" width="${w}" height="${w}" style="flex:none"><g ${_ig}>
+    <path d="M10 8 L10 54 L56 54"/><rect x="18" y="34" width="9" height="20" rx="2"/><rect x="44" y="18" width="9" height="36" rx="2"/></g>
+    <rect x="31" y="26" width="9" height="28" rx="2" fill="#e8ef3a" stroke="#a8b00a" stroke-width="1.6"/></svg>`,
+  invoice:(w)=>`<svg viewBox="0 0 64 64" width="${w}" height="${w}" style="flex:none"><g ${_ig}>
+    <path d="M16 6 L48 6 L48 58 L42 53 L36 58 L30 53 L24 58 L18 53 L16 55 Z"/><path d="M24 28 L40 28 M24 37 L40 37"/></g>
+    <path d="M32 14 L32 22 M27.5 16 Q32 13.5 35 16 Q37 18.5 32 18.5 Q27 18.5 29 21 Q32 23 36.5 20.5" stroke="#e8ef3a" stroke-width="3.2" fill="none" stroke-linecap="round"/></svg>`,
+  site:(w)=>`<svg viewBox="0 0 64 64" width="${w}" height="${w}" style="flex:none"><g ${_ig}>
+    <path d="M14 54 L14 14 L20 14 L20 54"/><path d="M20 18 L52 18 M46 18 L46 28"/><path d="M8 54 L58 54"/></g>
+    <path d="M46 28 L46 34" stroke="#e8ef3a" stroke-width="4" stroke-linecap="round"/><circle cx="46" cy="38" r="4" fill="none" stroke="#e8ef3a" stroke-width="3.6"/></svg>`,
+};
+
+const QC_APP = `<svg viewBox="0 0 64 64" width="40" height="40" fill="none" stroke="#eafcf0" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M26 8 L38 8 M28 8 L28 22 L14 46 Q11 53 19 53 L45 53 Q53 53 50 46 L36 22 L36 8"/>
+  <path d="M20 40 L44 40" stroke-width="3.4"/>
+  <circle cx="27" cy="46" r="1.8" fill="#e8ef3a" stroke="none"/><circle cx="35" cy="44" r="1.5" fill="#e8ef3a" stroke="none"/><circle cx="31" cy="48.5" r="1.3" fill="#e8ef3a" stroke="none"/>
+</svg>`;
+const GEO_SVG = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M12 21 C12 21 5 14.5 5 9.5 A7 7 0 0 1 19 9.5 C19 14.5 12 21 12 21 Z"/>
+  <circle cx="12" cy="9.5" r="2.6"/></svg>`;
+
+function isBlacklisted(name){ return S.blacklist.some(b=>b.name===name); }
+function blTotal(){ return S.blacklist.reduce((s,b)=>s+b.owed,0); }
+function blRelease(ix){
+  const b = S.blacklist[ix];
+  S.blacklist.splice(ix,1);
+  audit('a_bl_rel', b.name); toast(`✓ ${b.name}`);
+  render();
+}
+function geoPhase(p){ return p<40 ? 'g_tojob' : (p<60 ? 'g_pour' : 'g_return'); }
+function geoAnomalies(){ return S.geo.lockOn ? S.geo.trips.filter(tp=>tp.status!=='onroute') : []; }
+
+function renderGeo(){
+  const el = document.getElementById('geoLock'); if(!el) return;
+  const an = geoAnomalies();
+  const bad = an.length>0;
+  el.innerHTML = `
+    <button class="geo-btn ${bad?'bad':''}" onclick="toggleGeo(event)">
+      <span class="gdot ${bad?'bad':''}"></span>
+      <span class="gico">${GEO_SVG}</span>
+      <span class="gtxt"><span class="glab">${t('geo_name')}</span>
+        <span class="gsub ${S.geo.lockOn?'':'gsoff'}">${!S.geo.lockOn? t('geo_off_note') : bad? `${an.length} ${t('geo_alert')}` : `${S.geo.trips.length} ${t('geo_trucks')}`}</span></span>
+      <span class="geochips">${S.geo.trips.map(tp=>{
+        const anom = tp.status!=='onroute';
+        return `<span class="gchip ${anom?'bad':''}" title="${t(geoPhase(tp.progress))}">
+          <b>${tp.truck}</b>
+          <span class="gcbar"><i class="${anom?'bad':''}" style="width:${Math.max(3,tp.progress)}%"></i></span>
+          <span class="gcpct">${anom? (tp.status==='stopped'?'⛔':'🚧') : fmt(tp.progress,0)+'%'}</span>
+        </span>`;}).join('')}</span>
+    </button>
+    <div class="geo-menu">
+      <div class="glockrow">
+        <span class="gico">${GEO_SVG}</span>
+        <span class="glocklab">Geo-Lock</span>
+        <span class="glockst ${S.geo.lockOn?'on':'off'}">${S.geo.lockOn? t('geo_on'):t('geo_off')}</span>
+        <button class="gswitch ${S.geo.lockOn?'on':''}" onclick="event.stopPropagation();toggleGeoLock()"><i></i></button>
+      </div>
+      ${S.geo.trips.map((tp,ix)=>{
+        const lockOff = !S.geo.lockOn;
+        const st = { onroute:['g_onroute','good'], stopped:['g_stopped','crit'], offroute:['g_offroute','crit'], shutdown:['g_shutdown','crit'] }[tp.status];
+        const anom = !lockOff && tp.status!=='onroute';
+        return `<div class="gtrip ${anom?'anom':''}">
+          <div class="gtop">
+            <b>${tp.truck}</b>
+            <span class="gjob">${esc(tp.job)}</span>
+            ${anom? '' : `<span class="chip run">${t(geoPhase(tp.progress))}</span>`}
+            <span class="chip ${st[1]}">${t(st[0])}${anom? ` · ${tp.min} ${t('geo_min')}`:''}</span>
+          </div>
+          <div class="gbarrow">
+            <span class="gplant">P${tp.plant}</span>
+            <div class="bar gtripbar"><div class="fill ${anom?'critical':''}" style="width:${tp.progress}%"></div>
+              <i class="gtick" style="left:40%"></i><i class="gtick" style="left:60%"></i>
+              <span class="gsite">${ICO.site(13)}</span>
+            </div>
+            <span class="gplant">P${tp.plant}</span>
+            <span class="gcpct big">${fmt(tp.progress,0)}%</span>
+          </div>
+          ${anom? `<div class="gwait">⏳ ${t('geo_wait')} — ${t('geo_fence')}</div>
+          <div class="gacts">
+            <button class="btn sm" onclick="geoResolve(${ix},'contact')">${t('geo_contact')}</button>
+            <button class="btn sm primary" onclick="geoResolve(${ix},'auth')">${t('geo_auth')}</button>
+            <button class="btn sm danger" onclick="geoResolve(${ix},'lock')">${t('geo_lockact')}</button>
+          </div>`:''}
+        </div>`;}).join('')}
+    </div>`;
+}
+function toggleOt(id){ S.otOpen[id] = !S.otOpen[id]; renderHome(); }
+function toggleGeoLock(){
+  S.geo.lockOn = !S.geo.lockOn;
+  audit('a_glock', S.geo.lockOn ? 'ON' : 'OFF');
+  toast(`Geo-Lock ${S.geo.lockOn? t('geo_on'):t('geo_off')}`);
+  renderGeo(); const g=document.getElementById('geoLock'); if(g) g.classList.add('open');
+  if(S.view==='menu') renderMenu();
+}
+function toggleGeo(e){ e.stopPropagation(); const g=document.getElementById('geoLock');
+  document.getElementById('plantSel').classList.remove('open'); g.classList.toggle('open'); }
+function geoResolve(ix, action){
+  const tp = S.geo.trips[ix];
+  audit('a_geo_res', `${tp.truck} · ${action}`);
+  if(action==='lock'){ tp.status='shutdown'; tp.min=0; toast(`🔒 ${tp.truck}`); }
+  else { tp.status='onroute'; tp.min=0; toast(`✓ ${tp.truck} — ${t('g_onroute')}`); }
+  renderGeo(); document.getElementById('geoLock').classList.add('open');
+}
+/* live sim: trucks advance; stopped clocks tick */
+setInterval(()=>{
+  let changed=false;
+  S.geo.trips.forEach(tp=>{
+    if(tp.status==='onroute'){ tp.progress = Math.min(100, tp.progress + Math.random()*1.6); changed=true;
+      if(tp.progress>=100){ tp.progress = 5; } }
+  });
+  if(changed){ const g=document.getElementById('geoLock');
+    if(g && !g.classList.contains('open')) renderGeo(); }
+}, 2500);
+setInterval(()=>{ S.geo.trips.forEach(tp=>{ if(tp.status==='stopped'||tp.status==='offroute') tp.min++; }); }, 60000);
+
+function togglePsel(e){ e.stopPropagation(); document.getElementById('plantSel').classList.toggle('open'); }
+document.addEventListener('click', ()=>{ const p=document.getElementById('plantSel'); if(p) p.classList.remove('open'); const g=document.getElementById('geoLock'); if(g) g.classList.remove('open'); });
+
+function fitHome(){
+  const hv = document.getElementById('homeView'); if(!hv || hv.hidden) return;
+  hv.style.zoom = 1;
+  const header = document.querySelector('header');
+  const avail = window.innerHeight - (header ? header.offsetHeight : 0) - 6;
+  const need = hv.scrollHeight;
+  hv.style.zoom = need > avail ? Math.max(0.55, avail / need) : 1;
+}
+window.addEventListener('resize', ()=>fitHome());
+
+setInterval(()=>{ const c=document.getElementById('clock'); if(c) c.textContent=hhmmss(now()); }, 1000);
+audit('a_session','TerrassaOS v1.1');
+render();
+
+</script>
+</body>
+</html>
